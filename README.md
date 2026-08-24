@@ -6,6 +6,11 @@ This is not another AI tools directory. Paste a GitHub URL. In under 60 seconds 
 
 The north-star reply is: *Interesting, but you don't need this.*
 
+## Screenshots
+
+![Overview](docs/evidence/overview-1920x1080.png)
+![Analyze Viking](docs/evidence/analyze-viking-1920x1080.png)
+
 ## Demo
 
 ```bash

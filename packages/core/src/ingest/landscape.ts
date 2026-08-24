@@ -6,17 +6,20 @@ export interface LandscapeRecord {
   display_name?: string;
   github?: string;
   license?: string;
-  sections?: string[];
+  sections?: Array<string | { section?: string }>;
   website?: string;
+  url?: string;
 }
 
 export function mapLandscapeRecord(record: LandscapeRecord): Technology {
   const name = record.display_name || record.name || record.id || "unknown";
   const id = (record.id || name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const sections = record.sections ?? [];
-  const categories = sections.some((s) => /memory/i.test(s))
+  const sectionNames = (record.sections ?? []).map((s) =>
+    typeof s === "string" ? s : (s as { section?: string }).section ?? "",
+  );
+  const categories = sectionNames.some((s) => /memory/i.test(s))
     ? (["memory"] as Technology["categories"])
-    : sections.some((s) => /mcp/i.test(s))
+    : sectionNames.some((s) => /mcp/i.test(s))
       ? (["mcp-server"] as Technology["categories"])
       : (["orchestration"] as Technology["categories"]);
   return {
@@ -86,8 +89,12 @@ export async function fetchLandscape(url?: string): Promise<{
   if (!nodesRes.ok) {
     throw new Error(`landscape.json HTTP ${nodesRes.status}`);
   }
-  const nodes = (await nodesRes.json()) as LandscapeRecord[] | { systems?: LandscapeRecord[] };
-  const list = Array.isArray(nodes) ? nodes : (nodes.systems ?? []);
+  const nodes = (await nodesRes.json()) as
+    | LandscapeRecord[]
+    | { systems?: LandscapeRecord[]; records?: LandscapeRecord[] };
+  const list = Array.isArray(nodes)
+    ? nodes
+    : (nodes.records ?? nodes.systems ?? []);
   let edges: unknown[] = [];
   if (edgesRes.ok) {
     const raw = await edgesRes.json();

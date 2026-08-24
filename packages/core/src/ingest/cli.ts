@@ -19,7 +19,7 @@ async function main() {
     mcpCount: mcp.length,
   };
   writeFileSync(
-    new URL("../../../data/ingest-snapshot.json", import.meta.url),
+    new URL("../../../../data/ingest-snapshot.json", import.meta.url),
     JSON.stringify(snapshot, null, 2),
   );
   console.log(JSON.stringify(snapshot, null, 2));
