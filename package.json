@@ -1,0 +1,16 @@
+{
+  "name": "ai-stack-observatory",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Personal control plane for AI stack decision intelligence",
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @ai-stack-observatory/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "ingest": "pnpm --filter @ai-stack-observatory/core ingest",
+    "observatory": "pnpm --filter @ai-stack-observatory/cli start"
+  }
+}

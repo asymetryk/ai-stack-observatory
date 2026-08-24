@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #07111f;
+  --panel: #0d1a2c;
+  --panel-2: #122338;
+  --line: #1c334d;
+  --text: #e7eef8;
+  --muted: #8ea3bd;
+  --use: #3dd68c;
+  --evaluate: #4ea2ff;
+  --watch: #f5a524;
+  --ignore: #8b9bb0;
+  --retire: #f07178;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-use: var(--use);
+  --color-evaluate: var(--evaluate);
+  --color-watch: var(--watch);
+  --color-ignore: var(--ignore);
+  --color-retire: var(--retire);
+}
+
+* {
+  border-color: var(--line);
+}

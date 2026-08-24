@@ -1,0 +1,73 @@
+# Observatory K3s UAT A/B
+# Apply after an image is published by CI. Do not build images on MBP1.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observatory
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observatory-a
+  namespace: observatory
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: observatory-a }
+  template:
+    metadata:
+      labels: { app: observatory-a, lane: a }
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: asym-k1
+      containers:
+        - name: web
+          image: node:22-alpine
+          command: ["node", "-e", "require('http').createServer((q,s)=>s.end('pending-image')).listen(3000)"]
+          ports:
+            - { containerPort: 3000, name: http }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observatory-b
+  namespace: observatory
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: observatory-b }
+  template:
+    metadata:
+      labels: { app: observatory-b, lane: b }
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: asym-k2
+      containers:
+        - name: web
+          image: node:22-alpine
+          command: ["node", "-e", "require('http').createServer((q,s)=>s.end('pending-image')).listen(3000)"]
+          ports:
+            - { containerPort: 3000, name: http }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observatory-a
+  namespace: observatory
+spec:
+  selector: { app: observatory-a }
+  ports: [{ port: 80, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: observatory-b
+  namespace: observatory
+spec:
+  selector: { app: observatory-b }
+  ports: [{ port: 80, targetPort: http }]

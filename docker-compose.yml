@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: observatory
+      POSTGRES_PASSWORD: observatory
+      POSTGRES_DB: observatory
+    ports:
+      - "5432:5432"
+    volumes:
+      - observatory-pg:/var/lib/postgresql/data
+
+volumes:
+  observatory-pg:

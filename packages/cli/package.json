@@ -1,0 +1,22 @@
+{
+  "name": "@ai-stack-observatory/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "observatory": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx src/index.ts inspect https://github.com/example/viking"
+  },
+  "dependencies": {
+    "@ai-stack-observatory/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
