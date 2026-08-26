@@ -7,3 +7,5 @@ export * from "./ingest/landscape.js";
 export * from "./ingest/mcp-registry.js";
 export * from "./ingest/github.js";
 export * from "./copilot.js";
+export * from "./analyze-url.js";
+export * from "./analyze-llm.js";

@@ -1,20 +1,30 @@
-import { CATALOG, STACK, recommend } from "@ai-stack-observatory/core";
-import { AppShell } from "@/components/app-shell";
-import { TechRadar } from "@/components/tech-radar";
+import { STACK, recommend, techById, CATALOG } from "@ai-stack-observatory/core";
+import { RadarPageClient, type RadarEntry } from "@/components/tech-radar";
+
+function ringFor(status: string, recommendation: string) {
+  if (status === "Active") return "USE";
+  if (status === "Testing" || status === "Evaluating") return "EVALUATE";
+  if (status === "Watching") return "WATCH";
+  if (status === "Retired" || status === "Replaced") return "RETIRE";
+  if (status === "Rejected" || status === "Cancelled") return "IGNORE";
+  return recommendation;
+}
 
 export default function RadarPage() {
-  const entries = CATALOG.map((tech) => {
-    const stack = STACK.find((s) => s.technologyId === tech.id);
+  const entries: RadarEntry[] = [];
+  for (const item of STACK) {
+    const tech = techById(item.technologyId);
+    if (!tech) continue;
     const card = recommend({ candidate: tech, catalog: CATALOG, stack: STACK });
-    const ring = stack?.status === "Active" ? "USE" : card.recommendation;
-    return { id: tech.id, name: tech.name, ring, category: tech.categories[0] };
-  });
+    entries.push({
+      id: tech.id,
+      name: tech.name,
+      ring: ringFor(item.status, card.recommendation),
+      category: tech.categories[0],
+      status: item.status,
+      decision: item.decision,
+    });
+  }
 
-  return (
-    <AppShell current="/radar">
-      <h1 className="text-xl font-semibold">Technology Radar</h1>
-      <p className="mt-1 text-sm text-muted">USE · EVALUATE · WATCH · IGNORE · RETIRE</p>
-      <TechRadar entries={entries} />
-    </AppShell>
-  );
+  return <RadarPageClient entries={entries} />;
 }

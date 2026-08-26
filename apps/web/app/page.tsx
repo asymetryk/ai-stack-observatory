@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withBasePath } from "@/lib/base-path";
 
 export default function LandingPage() {
   return (
@@ -18,7 +19,7 @@ export default function LandingPage() {
           Know what exists, know what you already have, understand the overlap, and know what is
           worth your attention. Paste a GitHub URL. Get a recommendation in under 60 seconds.
         </p>
-        <form action="/analyze" className="mt-10 flex gap-3">
+        <form action={withBasePath("/analyze")} className="mt-10 flex gap-3">
           <input
             name="url"
             placeholder="https://github.com/example/viking"

@@ -12,7 +12,8 @@
     "test": "node --import tsx src/index.ts inspect https://github.com/example/viking"
   },
   "dependencies": {
-    "@ai-stack-observatory/core": "workspace:*"
+    "@ai-stack-observatory/core": "workspace:*",
+    "@modelcontextprotocol/server": "^2.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

@@ -35,7 +35,22 @@ pnpm observatory inspect https://github.com/example/viking
 
 ## MCP
 
-Point your client at `POST /mcp` with `Authorization: Bearer aso_demo`.
+Real Model Context Protocol server (Streamable HTTP + stdio), not a homemade REST wrapper.
+
+Remote (K3s A): `http://192.168.68.57:31501/observatory/mcp` with `Authorization: Bearer aso_demo`.
+
+```json
+{
+  "mcpServers": {
+    "ai-stack-observatory": {
+      "url": "http://192.168.68.57:31501/observatory/mcp",
+      "headers": { "Authorization": "Bearer aso_demo" }
+    }
+  }
+}
+```
+
+Local stdio from this repo: `pnpm observatory mcp`.
 
 Tools: `search_technology`, `get_stack`, `compare_tools`, `analyze_repository`, `find_alternatives`, `get_recommendation`, `get_subscription_cost`, `get_watchlist`.
 

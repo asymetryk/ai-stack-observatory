@@ -1,0 +1,185 @@
+# Shared K3s Tailscale frontends. One identity per node; apps use a path prefix.
+# https://a-asymk3.tail21f530.ts.net/observatory
+# https://b-asymk3.tail21f530.ts.net/observatory
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: asymk3
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tailscale-identity-entrypoint
+  namespace: asymk3
+data:
+  k3s-identity-entrypoint.sh: |
+    #!/bin/sh
+    set -eu
+    SOCKET="${TS_SOCKET:-/tmp/tailscaled.sock}"
+    STATE_DIR="${TS_STATE_DIR:-/var/lib/tailscale}"
+    HOSTNAME="${TS_HOSTNAME:?TS_HOSTNAME is required}"
+    SERVE_TARGET="${TS_SERVE_TARGET:?TS_SERVE_TARGET is required}"
+    AUTHKEY_FILE="${TS_AUTHKEY_FILE:-}"
+    ADVERTISE_TAGS="${TS_ADVERTISE_TAGS:-}"
+    mkdir -p "${STATE_DIR}"
+    /usr/local/bin/tailscaled --tun=userspace-networking --statedir="${STATE_DIR}" --socket="${SOCKET}" &
+    PID="$!"
+    trap 'kill "${PID}" 2>/dev/null || true; wait "${PID}" 2>/dev/null || true' INT TERM
+    until [ -S "${SOCKET}" ]; do sleep .2; done
+    STATUS="$(tailscale --socket="${SOCKET}" status 2>&1 || true)"
+    AUTHKEY=""
+    if printf '%s' "${STATUS}" | grep -Eq 'Logged out|stopped|NeedsLogin'; then
+      if [ -z "${AUTHKEY_FILE}" ] || [ ! -s "${AUTHKEY_FILE}" ]; then
+        echo "Tailscale state for ${HOSTNAME} requires login and no enrollment key is available." >&2
+        exit 2
+      fi
+      AUTHKEY="$(cat "${AUTHKEY_FILE}")"
+    fi
+    if [ -n "${ADVERTISE_TAGS}" ]; then
+      if [ -n "${AUTHKEY}" ]; then
+        tailscale --socket="${SOCKET}" up --hostname="${HOSTNAME}" --accept-dns=false --advertise-tags="${ADVERTISE_TAGS}" --auth-key="${AUTHKEY}"
+      else
+        tailscale --socket="${SOCKET}" up --hostname="${HOSTNAME}" --accept-dns=false --advertise-tags="${ADVERTISE_TAGS}"
+      fi
+    else
+      if [ -n "${AUTHKEY}" ]; then
+        tailscale --socket="${SOCKET}" up --hostname="${HOSTNAME}" --accept-dns=false --auth-key="${AUTHKEY}"
+      else
+        tailscale --socket="${SOCKET}" up --hostname="${HOSTNAME}" --accept-dns=false
+      fi
+    fi
+    AUTHKEY=""
+    tailscale --socket="${SOCKET}" serve --bg --https=443 "${SERVE_TARGET}"
+    wait "${PID}"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: a-asymk3-tailscale-state
+  namespace: asymk3
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 256Mi }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: b-asymk3-tailscale-state
+  namespace: asymk3
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: a-asymk3
+  namespace: asymk3
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: a-asymk3 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: a-asymk3, app.kubernetes.io/part-of: asymk3 }
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: asym-k1
+      enableServiceLinks: true
+      containers:
+        - name: tailscale
+          image: docker.io/tailscale/tailscale@sha256:d54b2e6a9c09f0e5ec52e82b9ad4af3d446b54a7c08075e92f11c39dd410105f
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/usr/local/bin/k3s-identity-entrypoint.sh"]
+          env:
+            - { name: TS_HOSTNAME, value: a-asymk3 }
+            - { name: TS_SERVE_TARGET, value: "http://traefik.kube-system.svc.cluster.local:80" }
+            - { name: TS_SOCKET, value: /tmp/tailscaled.sock }
+            - { name: TS_STATE_DIR, value: /var/lib/tailscale }
+            - { name: TS_AUTHKEY_FILE, value: /run/secrets/tailscale/authkey }
+            - { name: TS_ADVERTISE_TAGS, value: "tag:homelab-sidecar" }
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -ec
+                - 'tailscale --socket=/tmp/tailscaled.sock status --json | grep -q ''"BackendState": "Running"'''
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 18
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: tailscale-state, mountPath: /var/lib/tailscale }
+            - { name: tailscale-entrypoint, mountPath: /usr/local/bin/k3s-identity-entrypoint.sh, subPath: k3s-identity-entrypoint.sh, readOnly: true }
+            - { name: tailscale-auth, mountPath: /run/secrets/tailscale, readOnly: true }
+            - { name: tailscale-tmp, mountPath: /tmp }
+      volumes:
+        - { name: tailscale-state, persistentVolumeClaim: { claimName: a-asymk3-tailscale-state } }
+        - { name: tailscale-entrypoint, configMap: { name: tailscale-identity-entrypoint, defaultMode: 365 } }
+        - { name: tailscale-auth, secret: { secretName: asymk3-tailscale-auth, items: [{ key: authkey, path: authkey }] } }
+        - { name: tailscale-tmp, emptyDir: {} }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: b-asymk3
+  namespace: asymk3
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: b-asymk3 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: b-asymk3, app.kubernetes.io/part-of: asymk3 }
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: asym-k2
+      enableServiceLinks: true
+      containers:
+        - name: tailscale
+          image: docker.io/tailscale/tailscale@sha256:d54b2e6a9c09f0e5ec52e82b9ad4af3d446b54a7c08075e92f11c39dd410105f
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/usr/local/bin/k3s-identity-entrypoint.sh"]
+          env:
+            - { name: TS_HOSTNAME, value: b-asymk3 }
+            - { name: TS_SERVE_TARGET, value: "http://traefik.kube-system.svc.cluster.local:80" }
+            - { name: TS_SOCKET, value: /tmp/tailscaled.sock }
+            - { name: TS_STATE_DIR, value: /var/lib/tailscale }
+            - { name: TS_AUTHKEY_FILE, value: /run/secrets/tailscale/authkey }
+            - { name: TS_ADVERTISE_TAGS, value: "tag:homelab-sidecar" }
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -ec
+                - 'tailscale --socket=/tmp/tailscaled.sock status --json | grep -q ''"BackendState": "Running"'''
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 18
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: tailscale-state, mountPath: /var/lib/tailscale }
+            - { name: tailscale-entrypoint, mountPath: /usr/local/bin/k3s-identity-entrypoint.sh, subPath: k3s-identity-entrypoint.sh, readOnly: true }
+            - { name: tailscale-auth, mountPath: /run/secrets/tailscale, readOnly: true }
+            - { name: tailscale-tmp, mountPath: /tmp }
+      volumes:
+        - { name: tailscale-state, persistentVolumeClaim: { claimName: b-asymk3-tailscale-state } }
+        - { name: tailscale-entrypoint, configMap: { name: tailscale-identity-entrypoint, defaultMode: 365 } }
+        - { name: tailscale-auth, secret: { secretName: asymk3-tailscale-auth, items: [{ key: authkey, path: authkey }] } }
+        - { name: tailscale-tmp, emptyDir: {} }

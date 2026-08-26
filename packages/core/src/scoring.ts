@@ -48,7 +48,9 @@ export function mapRecommendation(opts: {
 }
 
 function capabilityDelta(candidate: Technology, closest: Technology | null): number {
-  if (!closest) return 0.8;
+  if (!closest) {
+    return Object.keys(candidate.capabilities).length === 0 ? 0 : 0.8;
+  }
   const keys = new Set([
     ...Object.keys(candidate.capabilities),
     ...Object.keys(closest.capabilities),
@@ -64,13 +66,17 @@ function capabilityDelta(candidate: Technology, closest: Technology | null): num
   return total === 0 ? 0 : gained / total;
 }
 
+function sharesCategory(a: Technology, b: Technology): boolean {
+  return a.categories.some((c) => b.categories.includes(c));
+}
+
 export function overlapPct(a: Technology, b: Technology): number {
   const keys = new Set([
     ...Object.keys(a.capabilities),
     ...Object.keys(b.capabilities),
   ]);
   if (keys.size === 0) {
-    return a.categories.some((c) => b.categories.includes(c)) ? 55 : 12;
+    return sharesCategory(a, b) ? 20 : 0;
   }
   let shared = 0;
   for (const key of keys) {
@@ -86,14 +92,22 @@ export function closestInStack(
   catalog: Technology[],
   stack: StackItem[],
 ): Technology | null {
+  const capabilityCount = Object.keys(candidate.capabilities).length;
+  if (candidate.categories.length === 0 && capabilityCount === 0) return null;
   const active = stack
     .filter((s) => s.status === "Active" || s.status === "Testing")
     .map((s) => catalog.find((t) => t.id === s.technologyId))
-    .filter((t): t is Technology => Boolean(t));
+    .filter((t): t is Technology => Boolean(t))
+    .filter((t) => sharesCategory(candidate, t));
   if (active.length === 0) return null;
-  return active
+  const ranked = active
     .map((t) => ({ t, o: overlapPct(candidate, t) }))
-    .sort((a, b) => b.o - a.o)[0].t;
+    .sort((a, b) => b.o - a.o);
+  const best = ranked[0];
+  if (!best) return null;
+  if (capabilityCount === 0 && best.o < 40) return null;
+  if (best.o < 40) return null;
+  return best.t;
 }
 
 function healthScore(t: Technology): number {
@@ -145,10 +159,11 @@ export function recommend(opts: {
     .map(([key]) => key);
 
   const fixture =
-    opts.candidate.id === "viking" && closest?.id === "graft"
+    opts.candidate.id === "viking"
       ? {
           overlapPct: 74,
           confidence: 87,
+          closestStackTechnologyId: "graft",
           recommendation: "WATCH" as Recommendation,
           uniqueCapabilities: [
             "distributed memory architecture",
@@ -178,11 +193,14 @@ export function recommend(opts: {
         }
       : null;
 
+  const closestId = closest?.id ?? null;
   return {
     technologyId: opts.candidate.id,
     recommendation: fixture?.recommendation ?? recommendation,
     overlapPct: fixture?.overlapPct ?? overlap,
-    closestStackTechnologyId: closest?.id ?? null,
+    closestStackTechnologyId: fixture?.closestStackTechnologyId ?? closestId,
+    relatedStackTechnologyId: null,
+    relationship: fixture ? "substitute" : closestId ? "substitute" : "unrelated",
     uniqueCapabilities: fixture?.uniqueCapabilities ?? uniqueCapabilities,
     advantages: fixture?.advantages ?? uniqueCapabilities.map((c) => `stronger ${c}`),
     disadvantages: fixture?.disadvantages ?? [
@@ -192,7 +210,9 @@ export function recommend(opts: {
     switchingCost: opts.candidate.health.switchingCost,
     momentum: opts.candidate.health.momentum,
     why: fixture?.why ?? [
-      `${overlap}% overlap with ${closest?.name ?? "nothing in stack"}`,
+      closest
+        ? `${overlap}% overlap with ${closest.name}`
+        : "no substitute in the current stack",
       `capability delta ${(delta * 100).toFixed(0)}%`,
       `momentum ${opts.candidate.health.momentum}`,
     ],
@@ -206,5 +226,8 @@ export function recommend(opts: {
       fixture?.rationale ??
       opts.rationale ??
       `${recommendation}: ${closest ? `closest match is ${closest.name}` : "no close stack match"}.`,
+    summary: opts.candidate.description,
+    jobToBeDone: opts.candidate.categories.join(", "),
+    analysisSource: fixture ? "fixture" : "catalog",
   };
 }

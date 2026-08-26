@@ -18,3 +18,4 @@ cloudflare-env.d.ts
 .vercel
 .cursor
 uploads
+.playwright-cli/

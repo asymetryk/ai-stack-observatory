@@ -16,6 +16,7 @@ export const STACK_STATUSES = [
   "Watching",
   "Rejected",
   "Replaced",
+  "Retired",
   "Cancelled",
 ] as const;
 
@@ -53,7 +54,12 @@ export type CategoryId =
   | "communication"
   | "sandbox"
   | "security"
-  | "orchestration";
+  | "orchestration"
+  | "tracker"
+  | "secrets"
+  | "host"
+  | "knowledge"
+  | "voice";
 
 export type CapabilityId =
   | "coding-agent"
@@ -100,11 +106,27 @@ export interface Relationship {
   source: string;
 }
 
+export type StackLane =
+  | "models"
+  | "access"
+  | "coding"
+  | "agents"
+  | "memory"
+  | "collab"
+  | "ops"
+  | "platform"
+  | "toolchain";
+
 export interface StackItem {
   technologyId: string;
   status: StackStatus;
   monthlyCostUsd: number;
   notes?: string;
+  decision: string;
+  lane: StackLane;
+  replacedBy?: string;
+  decided?: string;
+  source?: string;
 }
 
 export interface Subscription {
@@ -136,11 +158,21 @@ export const DEFAULT_WEIGHTS: ScoreWeights = {
   redundancy: 0.2,
 };
 
+export type AnalysisSource = "fixture" | "catalog" | "llm" | "github";
+export type AnalysisRelationship =
+  | "substitute"
+  | "related"
+  | "unrelated"
+  | "already-have"
+  | "unknown";
+
 export interface RecommendationCard {
   technologyId: string;
   recommendation: Recommendation;
   overlapPct: number;
   closestStackTechnologyId: string | null;
+  relatedStackTechnologyId: string | null;
+  relationship: AnalysisRelationship;
   uniqueCapabilities: string[];
   advantages: string[];
   disadvantages: string[];
@@ -151,6 +183,9 @@ export interface RecommendationCard {
   confidence: number;
   opportunityScore: number;
   rationale: string;
+  summary: string;
+  jobToBeDone: string;
+  analysisSource: AnalysisSource;
 }
 
 export interface AnalysisRecord {
@@ -179,3 +214,14 @@ export const MCP_TOOLS = [
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOLS)[number];
+
+export const MCP_TOOL_SPECS: { name: McpToolName; description: string }[] = [
+  { name: "search_technology", description: "Search the operator catalog by name, id, or category." },
+  { name: "get_stack", description: "Return the operator stack overlay (status, lane, decision notes)." },
+  { name: "compare_tools", description: "Compare catalog entries by id (comma-separated or array)." },
+  { name: "analyze_repository", description: "Score a GitHub URL against the operator stack (USE/EVALUATE/WATCH/IGNORE/REPLACE/RETIRE)." },
+  { name: "find_alternatives", description: "Find catalog alternatives in the same categories as a technology id." },
+  { name: "get_recommendation", description: "Return the stored recommendation card for a technology id." },
+  { name: "get_subscription_cost", description: "Return listed monthly subscription spend and line items." },
+  { name: "get_watchlist", description: "Return stack items currently marked Watching." },
+];

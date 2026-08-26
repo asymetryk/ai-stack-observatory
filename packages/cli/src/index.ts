@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { runTool } from "@ai-stack-observatory/core";
+import { analyzeRepository, runTool } from "@ai-stack-observatory/core";
 
 function print(data: unknown) {
   if (typeof data === "string") {
@@ -14,22 +14,24 @@ async function main() {
   switch (cmd) {
     case "inspect": {
       const url = rest[0] ?? "https://github.com/example/viking";
-      const result = runTool("analyze_repository", { url });
-      const card = result.data as {
-        recommendation: string;
-        overlapPct: number;
-        closestStackTechnologyId: string | null;
-        switchingCost: string;
-        momentum: string;
-        uniqueCapabilities: string[];
-        rationale: string;
-      };
+      const { card, source, error } = await analyzeRepository(url);
       console.log(`Recommendation: ${card.recommendation}`);
-      console.log(`Overlap with ${card.closestStackTechnologyId}: ${card.overlapPct}%`);
+      console.log(`Source: ${source}`);
+      if (card.summary) console.log(`What it is: ${card.summary}`);
+      if (card.closestStackTechnologyId) {
+        console.log(`Overlap with ${card.closestStackTechnologyId}: ${card.overlapPct}%`);
+      } else {
+        console.log(
+          `Closest substitute: none${card.relatedStackTechnologyId ? ` (related: ${card.relatedStackTechnologyId})` : ""}`,
+        );
+      }
       console.log(`Migration cost: ${card.switchingCost}`);
       console.log(`Project momentum: ${card.momentum}`);
-      console.log(`Unique capability:\n${card.uniqueCapabilities.join("\n")}`);
+      if (card.uniqueCapabilities.length) {
+        console.log(`Unique capability:\n${card.uniqueCapabilities.join("\n")}`);
+      }
       console.log(`Action:\n${card.rationale}`);
+      if (error) console.error(`Note: ${error}`);
       return;
     }
     case "compare":
@@ -50,6 +52,12 @@ async function main() {
     case "why-ignore":
       print(runTool("get_recommendation", { id: rest[0] }).data);
       return;
+    case "mcp": {
+      const { serveStdio } = await import("@modelcontextprotocol/server/stdio");
+      const { createObservatoryMcpServer } = await import("@ai-stack-observatory/core/mcp");
+      serveStdio(() => createObservatoryMcpServer());
+      return;
+    }
     case "help":
     default:
       console.log(`observatory inspect <url>
@@ -58,7 +66,8 @@ observatory stack
 observatory radar
 observatory subscriptions
 observatory alternatives openclaw
-observatory why-ignore flowise`);
+observatory why-ignore flowise
+observatory mcp`);
   }
 }
 

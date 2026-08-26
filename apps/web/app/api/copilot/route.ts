@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
-import { answerCopilot } from "@ai-stack-observatory/core";
+import { answerCopilotWithLlm } from "@ai-stack-observatory/core";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { question?: string };
-  return NextResponse.json({ answer: answerCopilot(body.question ?? "") });
+  const question = (body.question ?? "").trim();
+  if (!question) {
+    return NextResponse.json({ error: "question required" }, { status: 400 });
+  }
+  const result = await answerCopilotWithLlm(question);
+  return NextResponse.json(result);
 }
