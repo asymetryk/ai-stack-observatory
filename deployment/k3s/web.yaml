@@ -1,6 +1,5 @@
-# Observatory K3s UAT A/B
-# Apply after an image is published by CI. Do not build images on MBP1.
-
+# Observatory K3s UAT A/B. Image built on asym-k1 — never on the operator Mac.
+# Shared ingress is a-asymk3 / b-asymk3 (see ingress.yaml). Do not add per-app Tailscale.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -11,48 +10,140 @@ kind: Deployment
 metadata:
   name: observatory-a
   namespace: observatory
+  labels:
+    app.kubernetes.io/part-of: observatory
+    app.kubernetes.io/name: observatory-a
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: observatory-a }
+    matchLabels: { app.kubernetes.io/name: observatory-a }
   template:
     metadata:
-      labels: { app: observatory-a, lane: a }
+      labels:
+        app.kubernetes.io/name: observatory-a
+        app.kubernetes.io/part-of: observatory
+        observatory.asymetryk/lane: a
     spec:
       nodeSelector:
         kubernetes.io/hostname: asym-k1
+      enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: web
-          image: node:22-alpine
-          command: ["node", "-e", "require('http').createServer((q,s)=>s.end('pending-image')).listen(3000)"]
+          image: observatory.local/web:uat
+          imagePullPolicy: Never
+          env:
+            - { name: HOSTNAME, value: "0.0.0.0" }
+            - { name: PORT, value: "3000" }
+            - { name: NODE_ENV, value: production }
+            - { name: UAT_LANE, value: a }
+            - { name: SOURCE_REVISION, value: "uat" }
+            - { name: OMNIROUTE_BASE_URL, value: "http://192.168.68.51:20129/v1" }
+            - { name: OMNIROUTE_MODEL, value: "minimax/MiniMax-M3" }
+            - name: OMNIROUTE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: observatory-omniroute
+                  key: api-key
+                  optional: true
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: observatory-github
+                  key: token
+                  optional: true
           ports:
             - { containerPort: 3000, name: http }
           readinessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          startupProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            runAsNonRoot: true
+            runAsUser: 1000
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: observatory-b
   namespace: observatory
+  labels:
+    app.kubernetes.io/part-of: observatory
+    app.kubernetes.io/name: observatory-b
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: observatory-b }
+    matchLabels: { app.kubernetes.io/name: observatory-b }
   template:
     metadata:
-      labels: { app: observatory-b, lane: b }
+      labels:
+        app.kubernetes.io/name: observatory-b
+        app.kubernetes.io/part-of: observatory
+        observatory.asymetryk/lane: b
     spec:
       nodeSelector:
         kubernetes.io/hostname: asym-k2
+      enableServiceLinks: false
+      automountServiceAccountToken: false
       containers:
         - name: web
-          image: node:22-alpine
-          command: ["node", "-e", "require('http').createServer((q,s)=>s.end('pending-image')).listen(3000)"]
+          image: observatory.local/web:uat
+          imagePullPolicy: Never
+          env:
+            - { name: HOSTNAME, value: "0.0.0.0" }
+            - { name: PORT, value: "3000" }
+            - { name: NODE_ENV, value: production }
+            - { name: UAT_LANE, value: b }
+            - { name: SOURCE_REVISION, value: "uat" }
+            - { name: OMNIROUTE_BASE_URL, value: "http://192.168.68.51:20129/v1" }
+            - { name: OMNIROUTE_MODEL, value: "minimax/MiniMax-M3" }
+            - name: OMNIROUTE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: observatory-omniroute
+                  key: api-key
+                  optional: true
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: observatory-github
+                  key: token
+                  optional: true
           ports:
             - { containerPort: 3000, name: http }
           readinessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          startupProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            runAsNonRoot: true
+            runAsUser: 1000
 ---
 apiVersion: v1
 kind: Service
@@ -60,8 +151,10 @@ metadata:
   name: observatory-a
   namespace: observatory
 spec:
-  selector: { app: observatory-a }
-  ports: [{ port: 80, targetPort: http }]
+  type: NodePort
+  selector: { app.kubernetes.io/name: observatory-a }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 31501 }
 ---
 apiVersion: v1
 kind: Service
@@ -69,5 +162,47 @@ metadata:
   name: observatory-b
   namespace: observatory
 spec:
-  selector: { app: observatory-b }
-  ports: [{ port: 80, targetPort: http }]
+  type: NodePort
+  selector: { app.kubernetes.io/name: observatory-b }
+  ports:
+    - { name: http, port: 80, targetPort: http, nodePort: 31502 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: observatory-a
+  namespace: observatory
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: a-asymk3.tail21f530.ts.net
+      http:
+        paths:
+          - path: /observatory
+            pathType: Prefix
+            backend:
+              service:
+                name: observatory-a
+                port: { number: 80 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: observatory-b
+  namespace: observatory
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: b-asymk3.tail21f530.ts.net
+      http:
+        paths:
+          - path: /observatory
+            pathType: Prefix
+            backend:
+              service:
+                name: observatory-b
+                port: { number: 80 }

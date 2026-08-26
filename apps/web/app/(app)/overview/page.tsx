@@ -11,28 +11,25 @@ import Link from "next/link";
 import { AppShell, StatusPill } from "@/components/app-shell";
 import { SpendDonut } from "@/components/spend-donut";
 import { MiniMap } from "@/components/mini-map";
+import { withBasePath } from "@/lib/base-path";
 
 export default function OverviewPage() {
   const k = kpis();
   const recent = ANALYSES;
-  const spend = [
-    { label: "OpenAI", value: 200 },
-    { label: "Cursor", value: 60 },
-    { label: "Gemini", value: 20 },
-    { label: "Kimi", value: 20 },
-    { label: "MiniMax", value: 21 },
-    { label: "Other", value: k.monthlySpendUsd - 321 },
-  ];
+  const spend = SUBSCRIPTIONS.map((s) => ({
+    label: techById(s.technologyId)?.name ?? s.technologyId,
+    value: s.priceUsd,
+  }));
 
   return (
     <AppShell current="/overview">
       <div className="grid grid-cols-5 gap-3">
         {[
-          ["Active Technologies", String(k.activeTechnologies), "+4 this month"],
-          ["Monthly AI Spend", `$${k.monthlySpendUsd}`, `+$${24} vs last month`],
-          ["Experimental Tools", String(k.experimental), "+2 this month"],
-          ["Potential Duplicates", String(k.potentialDuplicates), "View details"],
-          ["Watch List", String(k.watchList), "3 new this week"],
+          ["Active Technologies", String(k.activeTechnologies), "operator overlay"],
+          ["Monthly Spend", `$${k.monthlySpendUsd}`, "estimates + operator-stated"],
+          ["Experimental Tools", String(k.experimental), "testing + evaluating"],
+          ["Potential Duplicates", String(k.potentialDuplicates), "active overlap clusters"],
+          ["Watch List", String(k.watchList), "open questions"],
         ].map(([label, value, hint]) => (
           <div key={label} className="rounded-lg border border-line bg-panel p-4">
             <p className="text-xs text-muted">{label}</p>
@@ -54,7 +51,7 @@ export default function OverviewPage() {
         </section>
         <section className="rounded-lg border border-line bg-panel p-4">
           <h2 className="text-sm font-semibold">Analyze Technology</h2>
-          <form action="/analyze" className="mt-3 flex gap-2">
+          <form action={withBasePath("/analyze")} className="mt-3 flex gap-2">
             <input
               name="url"
               defaultValue="https://github.com/example/viking"

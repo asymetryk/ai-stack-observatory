@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
-import { CATALOG, STACK, recommend, techById } from "@ai-stack-observatory/core";
+import { CATALOG, analyzeRepository } from "@ai-stack-observatory/core";
+
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { url?: string };
   const url = body.url ?? "";
-  const id = url.toLowerCase().includes("viking") ? "viking" : "viking";
-  const candidate = techById(id)!;
+  const result = await analyzeRepository(url);
   return NextResponse.json({
-    url,
+    url: result.url,
     catalogSize: CATALOG.length,
-    card: recommend({ candidate, catalog: CATALOG, stack: STACK }),
+    source: result.source,
+    card: result.card,
+    summary: result.card.summary,
+    error: result.error ?? null,
   });
 }

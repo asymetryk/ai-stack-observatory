@@ -14,9 +14,9 @@ export default function SubscriptionsPage() {
       </p>
       <div className="mt-6 grid grid-cols-2 gap-4">
         <section className="rounded-lg border border-line bg-panel p-4">
-          <p className="text-xs text-muted">Monthly AI stack cost</p>
+          <p className="text-xs text-muted">Monthly listed spend</p>
           <p className="text-4xl font-semibold">${total}</p>
-          <p className="text-sm text-muted">Annualized ${total * 12}</p>
+          <p className="text-sm text-muted">Annualized ${total * 12} · operator-stated + estimates</p>
           <SpendDonut
             slices={SUBSCRIPTIONS.map((s) => ({
               label: techById(s.technologyId)?.name ?? s.technologyId,
@@ -29,7 +29,7 @@ export default function SubscriptionsPage() {
                 <tr key={s.id} className="border-t border-line">
                   <td className="py-2">{techById(s.technologyId)?.name}</td>
                   <td>${s.priceUsd}/mo</td>
-                  <td className="text-muted">renews {s.renewal}</td>
+                  <td className="text-muted">{s.renewal ? `renews ${s.renewal}` : "stated amount"}</td>
                 </tr>
               ))}
             </tbody>
@@ -39,7 +39,7 @@ export default function SubscriptionsPage() {
           <h2 className="text-sm font-semibold">Potential redundant subscriptions</h2>
           <p className="mt-3 text-sm text-muted">
             {coding
-              ? `${coding.technologyIds.join(", ")} share ${coding.sharedPct}% capabilities. Estimated avoidable spend: $240–$720/year if you standardized on one coding harness. This is advisory.`
+              ? `${coding.technologyIds.join(", ")} share ${coding.sharedPct}% capabilities as coding harnesses (IDE/CLI/TUI). That is a different job from agentic runtimes. Estimated avoidable spend is only if you collapsed paid coding seats — advisory, do not auto-cancel.`
               : "No high-overlap paid cluster."}
           </p>
         </section>

@@ -1,5 +1,6 @@
 import { detectOverlapClusters } from "./overlap.js";
 import { recommend } from "./scoring.js";
+import { candidateForAnalysis } from "./analyze-url.js";
 import {
   ANALYSES,
   CATALOG,
@@ -36,10 +37,7 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
     }
     case "analyze_repository": {
       const url = args.url ?? "https://github.com/example/viking";
-      const id = url.toLowerCase().includes("viking")
-        ? "viking"
-        : CATALOG.find((t) => t.github && url.includes(t.github))?.id ?? "viking";
-      const candidate = techById(id)!;
+      const candidate = candidateForAnalysis(url);
       return {
         name,
         ok: true,
@@ -47,7 +45,7 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
       };
     }
     case "find_alternatives": {
-      const id = args.id ?? "omnroute";
+      const id = args.id ?? "omniroute";
       const tech = techById(id);
       const alts = CATALOG.filter(
         (t) => t.id !== id && tech && t.categories.some((c) => tech.categories.includes(c)),
