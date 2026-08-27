@@ -1,5 +1,48 @@
+# Self-host the app with a single command:
+#
+#   docker compose up --build
+#
+# Then open http://localhost:3000 and click "Open demo stack".
+# The app runs in demo mode with no configuration. Set OPENAI_API_KEY
+# (see .env.example) to enable live LLM analysis of arbitrary repos.
+#
+# Postgres is optional and only needed for Drizzle schema/migration work:
+#
+#   docker compose --profile db up
 services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Serve under a subpath instead of root by uncommenting:
+      # args:
+      #   BASE_PATH: /observatory
+    image: ai-stack-observatory/web:local
+    ports:
+      - "3000:3000"
+    environment:
+      # Demo mode needs nothing. Add an OpenAI-compatible key for live analysis.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY:-}
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-}
+      OMNIROUTE_MODEL: ${OMNIROUTE_MODEL:-}
+      OBSERVATORY_API_KEY: ${OBSERVATORY_API_KEY:-aso_demo}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # Optional — only for `drizzle-kit` schema/migration work, not the demo app.
   postgres:
+    profiles: ["db"]
     image: postgres:17
     environment:
       POSTGRES_USER: observatory
