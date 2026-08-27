@@ -16,6 +16,7 @@ test-results
 cloudflare-env.d.ts
 *.tsbuildinfo
 .vercel
-.cursor
+.cursor/*
+!.cursor/environment.json
 uploads
 .playwright-cli/
