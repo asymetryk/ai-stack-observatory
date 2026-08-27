@@ -10,7 +10,8 @@ import {
   type GithubSnapshot,
 } from "./ingest/github.js";
 import { recommend } from "./scoring.js";
-import type { CategoryId, RecommendationCard, Technology } from "./types.js";
+import type { CategoryId, RecommendationCard, StackItem, Technology } from "./types.js";
+import { notesBrief, type OperatorNote } from "./operator-notes.js";
 
 export interface AnalysisResult {
   url: string;
@@ -121,6 +122,7 @@ export function candidateForAnalysis(url: string, health?: GithubHealth): Techno
 function cardFromJudgment(
   tech: Technology,
   judgment: StackJudgment,
+  stack: StackItem[],
 ): RecommendationCard {
   const merged: Technology = {
     ...tech,
@@ -131,7 +133,7 @@ function cardFromJudgment(
       : tech.capabilities,
     health: { ...tech.health, switchingCost: judgment.switchingCost },
   };
-  const scored = recommend({ candidate: merged, catalog: CATALOG, stack: STACK });
+  const scored = recommend({ candidate: merged, catalog: CATALOG, stack });
   const substitute = judgment.relationship === "substitute";
   return {
     ...scored,
@@ -163,17 +165,21 @@ export async function analyzeRepository(
   url: string,
   opts: {
     githubToken?: string;
+    stack?: StackItem[];
+    notes?: OperatorNote[];
     fetchSnapshot?: (url: string) => Promise<GithubSnapshot>;
     judge?: (snapshot: GithubSnapshot, tech: Technology) => Promise<StackJudgment | null>;
   } = {},
 ): Promise<AnalysisResult> {
+  const stack = opts.stack ?? STACK;
+  const notes = opts.notes ?? [];
   const trimmed = url.trim();
   if (!trimmed || /github\.com\/example\/viking/i.test(trimmed)) {
     const tech = techById("viking")!;
     return {
       url: trimmed || "https://github.com/example/viking",
       tech,
-      card: recommend({ candidate: tech, catalog: CATALOG, stack: STACK }),
+      card: recommend({ candidate: tech, catalog: CATALOG, stack }),
       snapshot: null,
       source: "fixture",
     };
@@ -184,7 +190,7 @@ export async function analyzeRepository(
     return {
       url: trimmed,
       tech: catalogHit,
-      card: recommend({ candidate: catalogHit, catalog: CATALOG, stack: STACK }),
+      card: recommend({ candidate: catalogHit, catalog: CATALOG, stack }),
       snapshot: null,
       source: "catalog",
     };
@@ -200,7 +206,7 @@ export async function analyzeRepository(
     return {
       url: trimmed,
       tech,
-      card: recommend({ candidate: tech, catalog: CATALOG, stack: STACK }),
+      card: recommend({ candidate: tech, catalog: CATALOG, stack }),
       snapshot: null,
       source: "github",
       error: err instanceof Error ? err.message : "GitHub fetch failed",
@@ -211,18 +217,23 @@ export async function analyzeRepository(
   try {
     const judgment = opts.judge
       ? await opts.judge(snapshot, tech)
-      : await judgeAgainstStack({ snapshot, catalog: CATALOG, stack: STACK });
+      : await judgeAgainstStack({
+          snapshot,
+          catalog: CATALOG,
+          stack,
+          notes: notesBrief(notes),
+        });
     if (judgment) {
       return {
         url: trimmed,
         tech: { ...tech, description: judgment.summary || tech.description },
-        card: cardFromJudgment(tech, judgment),
+        card: cardFromJudgment(tech, judgment, stack),
         snapshot,
         source: "llm",
       };
     }
   } catch (err) {
-    const card = recommend({ candidate: tech, catalog: CATALOG, stack: STACK });
+    const card = recommend({ candidate: tech, catalog: CATALOG, stack });
     return {
       url: trimmed,
       tech,
@@ -233,7 +244,7 @@ export async function analyzeRepository(
     };
   }
 
-  const card = recommend({ candidate: tech, catalog: CATALOG, stack: STACK });
+  const card = recommend({ candidate: tech, catalog: CATALOG, stack });
   return {
     url: trimmed,
     tech,

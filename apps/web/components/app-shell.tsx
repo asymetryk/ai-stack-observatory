@@ -1,28 +1,36 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { CopilotDock } from "@/components/copilot-dock";
 import { withBasePath } from "@/lib/base-path";
 
-const NAV = [
-  { href: "/overview", label: "Overview" },
-  { href: "/stack", label: "My Stack" },
-  { href: "/radar", label: "Tech Radar" },
-  { href: "/analyze", label: "Discover / Analyze" },
-  { href: "/matrix", label: "Compare" },
-  { href: "/watchlist", label: "Watchlist" },
-  { href: "/subscriptions", label: "Cost Intelligence" },
-  { href: "/copilot", label: "AI Copilot" },
-  { href: "/map", label: "Stack Map" },
-  { href: "/settings", label: "Settings" },
-];
-
-const FOOTER = [
-  { href: "/analyze", label: "Analyze a repo" },
-  { href: "/copilot", label: "Ask the copilot" },
-  { href: "/map", label: "Relationship map" },
-  { href: "/subscriptions", label: "Listed spend" },
-  { href: "/radar", label: "Decision radar" },
+const NAV_GROUPS = [
+  {
+    label: "Decide",
+    items: [
+      { href: "/overview", label: "Overview" },
+      { href: "/stack", label: "My Stack" },
+      { href: "/radar", label: "Tech Radar" },
+    ],
+  },
+  {
+    label: "Inspect",
+    items: [
+      { href: "/analyze", label: "Discover / Analyze" },
+      { href: "/matrix", label: "Compare" },
+      { href: "/watchlist", label: "Watchlist" },
+      { href: "/subscriptions", label: "Cost Intelligence" },
+    ],
+  },
+  {
+    label: "Ask",
+    items: [
+      { href: "/copilot", label: "AI Copilot" },
+      { href: "/map", label: "Stack Map" },
+      { href: "/settings", label: "Settings" },
+    ],
+  },
 ];
 
 export function AppShell({
@@ -39,35 +47,54 @@ export function AppShell({
           <Link href="/" className="text-sm font-semibold">
             AI Stack Observatory
           </Link>
-          <p className="mt-3 text-sm">Howard</p>
-          <p className="text-xs text-muted">Operator overlay</p>
+          <div className="mt-4 flex items-center gap-3">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-evaluate/20 text-sm font-semibold text-evaluate"
+              aria-hidden
+            >
+              H
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Howard</p>
+              <p className="text-xs text-muted">Operator overlay</p>
+            </div>
+          </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-1 p-3 text-sm">
-          {NAV.map((item) => {
-            const active = current === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-md px-3 py-2 ${active ? "bg-panel-2 text-white" : "text-muted hover:bg-panel-2 hover:text-white"}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="flex flex-1 flex-col gap-5 p-3 text-sm">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {group.label}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const active = current === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`rounded-md border-l-2 px-3 py-2 ${
+                        active
+                          ? "border-evaluate bg-evaluate/15 text-white"
+                          : "border-transparent text-muted hover:bg-panel-2 hover:text-white"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
         <McpStatus />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="flex-1 overflow-auto p-6">{children}</main>
-        <footer className="grid grid-cols-5 gap-3 border-t border-line bg-panel px-6 py-3 text-xs">
-          {FOOTER.map((item) => (
-            <Link key={item.href} href={item.href} className="text-muted hover:text-white hover:underline">
-              {item.label}
-            </Link>
-          ))}
-        </footer>
+        <main className="flex min-h-0 flex-1 flex-col overflow-auto p-6">{children}</main>
       </div>
+      <Suspense fallback={null}>
+        <CopilotDock hidden={current === "/copilot"} />
+      </Suspense>
     </div>
   );
 }
@@ -105,10 +132,16 @@ function McpStatus() {
   return (
     <Link
       href="/settings"
-      className={`m-3 rounded-md border px-3 py-2 text-xs ${
+      className={`m-3 flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-xs ${
         state === "down" ? "border-retire/40 text-retire" : "border-line bg-panel-2 text-muted"
       }`}
     >
+      <span
+        className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+          state === "live" ? "bg-use" : state === "down" ? "bg-retire" : "bg-muted"
+        }`}
+        aria-hidden
+      />
       {label}
     </Link>
   );

@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MCP_TOOL_SPECS, MCP_TOOLS } from "./types.js";
-import { runTool, type ToolResult } from "./tools.js";
+import { runTool, type ToolOverlay, type ToolResult } from "./tools.js";
 
 export const OBSERVATORY_MCP_NAME = "ai-stack-observatory";
 export const OBSERVATORY_MCP_VERSION = "0.1.0";
@@ -53,7 +53,9 @@ export function mcpDiscovery() {
   };
 }
 
-export function createObservatoryMcpServer() {
+export type OverlayProvider = () => ToolOverlay | Promise<ToolOverlay>;
+
+export function createObservatoryMcpServer(getOverlay?: OverlayProvider) {
   const server = new McpServer(
     { name: OBSERVATORY_MCP_NAME, version: OBSERVATORY_MCP_VERSION },
     { capabilities: { tools: {} } },
@@ -62,52 +64,57 @@ export function createObservatoryMcpServer() {
   const spec = (name: (typeof MCP_TOOL_SPECS)[number]["name"]) =>
     MCP_TOOL_SPECS.find((item) => item.name === name)?.description ?? name;
 
+  async function overlay(): Promise<ToolOverlay> {
+    if (!getOverlay) return {};
+    return await getOverlay();
+  }
+
   server.registerTool(
     "search_technology",
     { description: spec("search_technology"), inputSchema: searchInput },
-    async (args) => toolResult(runTool("search_technology", stringifyArgs(args))),
+    async (args) => toolResult(runTool("search_technology", stringifyArgs(args), await overlay())),
   );
   server.registerTool(
     "get_stack",
     { description: spec("get_stack"), inputSchema: emptyInput },
-    async () => toolResult(runTool("get_stack")),
+    async () => toolResult(runTool("get_stack", {}, await overlay())),
   );
   server.registerTool(
     "compare_tools",
     { description: spec("compare_tools"), inputSchema: idsInput },
-    async (args) => toolResult(runTool("compare_tools", stringifyArgs(args))),
+    async (args) => toolResult(runTool("compare_tools", stringifyArgs(args), await overlay())),
   );
   server.registerTool(
     "analyze_repository",
     { description: spec("analyze_repository"), inputSchema: urlInput },
-    async (args) => toolResult(runTool("analyze_repository", stringifyArgs(args))),
+    async (args) => toolResult(runTool("analyze_repository", stringifyArgs(args), await overlay())),
   );
   server.registerTool(
     "find_alternatives",
     { description: spec("find_alternatives"), inputSchema: idInput },
-    async (args) => toolResult(runTool("find_alternatives", stringifyArgs(args))),
+    async (args) => toolResult(runTool("find_alternatives", stringifyArgs(args), await overlay())),
   );
   server.registerTool(
     "get_recommendation",
     { description: spec("get_recommendation"), inputSchema: idInput },
-    async (args) => toolResult(runTool("get_recommendation", stringifyArgs(args))),
+    async (args) => toolResult(runTool("get_recommendation", stringifyArgs(args), await overlay())),
   );
   server.registerTool(
     "get_subscription_cost",
     { description: spec("get_subscription_cost"), inputSchema: emptyInput },
-    async () => toolResult(runTool("get_subscription_cost")),
+    async () => toolResult(runTool("get_subscription_cost", {}, await overlay())),
   );
   server.registerTool(
     "get_watchlist",
     { description: spec("get_watchlist"), inputSchema: emptyInput },
-    async () => toolResult(runTool("get_watchlist")),
+    async () => toolResult(runTool("get_watchlist", {}, await overlay())),
   );
 
   return server;
 }
 
-export function createObservatoryMcpHandler() {
-  return createMcpHandler(() => createObservatoryMcpServer(), {
+export function createObservatoryMcpHandler(getOverlay?: OverlayProvider) {
+  return createMcpHandler(() => createObservatoryMcpServer(getOverlay), {
     legacy: "stateless",
   });
 }

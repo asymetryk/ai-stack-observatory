@@ -1,5 +1,5 @@
 # Observatory K3s UAT A/B. Image built on asym-k1 — never on the operator Mac.
-# Shared ingress is a-asymk3 / b-asymk3 (see ingress.yaml). Do not add per-app Tailscale.
+# Tailnet hostname is aos (see deployment/k3s/aos.yaml). LAN NodePorts stay as A/B.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -28,6 +28,10 @@ spec:
         kubernetes.io/hostname: asym-k1
       enableServiceLinks: false
       automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
       containers:
         - name: web
           image: observatory.local/web:uat
@@ -40,6 +44,7 @@ spec:
             - { name: SOURCE_REVISION, value: "uat" }
             - { name: OMNIROUTE_BASE_URL, value: "http://192.168.68.51:20129/v1" }
             - { name: OMNIROUTE_MODEL, value: "minimax/MiniMax-M3" }
+            - { name: OPERATOR_NOTES_PATH, value: "/data/operator-notes.json" }
             - name: OMNIROUTE_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -74,6 +79,12 @@ spec:
             capabilities: { drop: [ALL] }
             runAsNonRoot: true
             runAsUser: 1000
+          volumeMounts:
+            - { name: notes, mountPath: /data }
+      volumes:
+        - name: notes
+          persistentVolumeClaim:
+            claimName: observatory-a-notes
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -98,6 +109,10 @@ spec:
         kubernetes.io/hostname: asym-k2
       enableServiceLinks: false
       automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
       containers:
         - name: web
           image: observatory.local/web:uat
@@ -110,6 +125,7 @@ spec:
             - { name: SOURCE_REVISION, value: "uat" }
             - { name: OMNIROUTE_BASE_URL, value: "http://192.168.68.51:20129/v1" }
             - { name: OMNIROUTE_MODEL, value: "minimax/MiniMax-M3" }
+            - { name: OPERATOR_NOTES_PATH, value: "/data/operator-notes.json" }
             - name: OMNIROUTE_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -144,6 +160,12 @@ spec:
             capabilities: { drop: [ALL] }
             runAsNonRoot: true
             runAsUser: 1000
+          volumeMounts:
+            - { name: notes, mountPath: /data }
+      volumes:
+        - name: notes
+          persistentVolumeClaim:
+            claimName: observatory-b-notes
 ---
 apiVersion: v1
 kind: Service
@@ -166,6 +188,26 @@ spec:
   selector: { app.kubernetes.io/name: observatory-b }
   ports:
     - { name: http, port: 80, targetPort: http, nodePort: 31502 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: observatory-aos
+  namespace: observatory
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: aos.tail21f530.ts.net
+      http:
+        paths:
+          - path: /observatory
+            pathType: Prefix
+            backend:
+              service:
+                name: observatory-a
+                port: { number: 80 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

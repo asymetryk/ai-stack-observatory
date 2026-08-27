@@ -219,6 +219,26 @@ export const TECHNOLOGIES: Technology[] = [
     deployment: "local",
   }),
   t({
+    id: "cmux",
+    name: "cmux",
+    vendor: "manaflow-ai",
+    description: "Ghostty-based Mac terminal for AI coding agents. Live host for Ohmypi (omp) sessions.",
+    github: "https://github.com/manaflow-ai/cmux",
+    website: "https://cmux.com",
+    categories: ["coding-harness", "cli"],
+    capabilities: {
+      "coding-agent": "partial",
+      mcp: "no",
+      "local-models": "no",
+      "background-agents": "partial",
+      cli: "yes",
+      ide: "no",
+      "multi-model": "no",
+    },
+    openSource: true,
+    deployment: "local",
+  }),
+  t({
     id: "agentworkforce-runtime",
     name: "Agent Workforce Runtime",
     vendor: "Asymetryk",
@@ -802,8 +822,15 @@ export const STACK: StackItem[] = [
     "ohmypi",
     "Active",
     "coding",
-    "Terminal coding harness (omp / oh-my-pi) in live cmux use. TUI with hash-anchored edits, not Cursor’s IDE and not Agent Workforce personas. BYOK/open-source — no subscription line until a paid plan is stated.",
+    "Terminal coding harness (omp / oh-my-pi) in live cmux use. Prefer this pairing over Comet/Zeron for coding-agent session control. TUI with hash-anchored edits, not Cursor’s IDE and not Agent Workforce personas. BYOK/open-source — no subscription line until a paid plan is stated.",
     { source: "Howard chat 2026-08-25; cmux omp sessions" },
+  ),
+  si(
+    "cmux",
+    "Active",
+    "coding",
+    "Terminal multiplexer hosting Ohmypi (omp) on the operator Mac. Prefer cmux + Ohmypi over Comet/Zeron for session control. Not a persona runtime and not a substitute for Cursor’s IDE.",
+    { source: "Howard chat 2026-08-26; prefer cmux with Ohmypi" },
   ),
   si(
     "agentworkforce-runtime",
@@ -918,7 +945,7 @@ export const STACK: StackItem[] = [
     "tailscale",
     "Active",
     "platform",
-    "Private path to homelab. Shared a-asymk3/b-asymk3 identities for app ingress; do not add per-app sidecars for Observatory.",
+    "Private path to homelab. Observatory tailnet hostname is aos (https://aos.tail21f530.ts.net/observatory). Shared a-asymk3/b-asymk3 remain scaled down.",
   ),
   si(
     "cloudflare-workers",
@@ -1157,6 +1184,8 @@ export const RELATIONSHIPS: Relationship[] = [
   { sourceId: "cursor", type: "competes_with", targetId: "ohmypi", confidence: 0.75, source: "analyst" },
   { sourceId: "ohmypi", type: "competes_with", targetId: "codex", confidence: 0.7, source: "analyst" },
   { sourceId: "ohmypi", type: "integrates_with", targetId: "mcp", confidence: 0.85, source: "stack" },
+  { sourceId: "ohmypi", type: "uses", targetId: "cmux", confidence: 0.95, source: "stack" },
+  { sourceId: "cmux", type: "supports", targetId: "ohmypi", confidence: 0.95, source: "stack" },
   { sourceId: "agentvault", type: "competes_with", targetId: "mem0", confidence: 0.75, source: "analyst" },
 ];
 
@@ -1183,14 +1212,14 @@ export function techById(id: string): Technology | undefined {
   return CATALOG.find((t) => t.id === id);
 }
 
-export function kpis() {
-  const active = STACK.filter((s) => s.status === "Active");
-  const experimental = STACK.filter(
+export function kpis(stack: StackItem[] = STACK) {
+  const active = stack.filter((s) => s.status === "Active");
+  const experimental = stack.filter(
     (s) => s.status === "Testing" || s.status === "Evaluating",
   );
-  const watch = STACK.filter((s) => s.status === "Watching");
+  const watch = stack.filter((s) => s.status === "Watching");
   const spend = SUBSCRIPTIONS.reduce((sum, s) => s.priceUsd + sum, 0);
-  const live = STACK.filter((s) => s.status === "Active" || s.status === "Testing");
+  const live = stack.filter((s) => s.status === "Active" || s.status === "Testing");
   return {
     activeTechnologies: active.length,
     monthlySpendUsd: spend,

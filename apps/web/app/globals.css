@@ -12,6 +12,8 @@
   --watch: #f5a524;
   --ignore: #8b9bb0;
   --retire: #f07178;
+  --z-dock: 40;
+  --z-dialog: 50;
 }
 
 html,
@@ -36,4 +38,27 @@ body {
 
 * {
   border-color: var(--line);
+}
+
+:focus-visible {
+  outline: 2px solid var(--evaluate);
+  outline-offset: 2px;
+}
+
+dialog.copilot-dock {
+  z-index: var(--z-dialog);
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(28rem, 100%);
+  max-width: 28rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  padding: 0;
+}
+
+dialog.copilot-dock::backdrop {
+  background: rgb(0 0 0 / 0.5);
 }

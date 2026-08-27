@@ -19,3 +19,5 @@ cloudflare-env.d.ts
 .cursor
 uploads
 .playwright-cli/
+data/
+output/

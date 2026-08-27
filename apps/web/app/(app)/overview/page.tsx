@@ -1,20 +1,24 @@
 import {
   ANALYSES,
   CATALOG,
-  STACK,
   SUBSCRIPTIONS,
   kpis,
   recommend,
   techById,
+  type StackItem,
 } from "@ai-stack-observatory/core";
 import Link from "next/link";
 import { AppShell, StatusPill } from "@/components/app-shell";
 import { SpendDonut } from "@/components/spend-donut";
 import { MiniMap } from "@/components/mini-map";
 import { withBasePath } from "@/lib/base-path";
+import { loadLiveStack } from "@/lib/notes-store";
 
-export default function OverviewPage() {
-  const k = kpis();
+export const dynamic = "force-dynamic";
+
+export default async function OverviewPage() {
+  const stack = await loadLiveStack();
+  const k = kpis(stack);
   const recent = ANALYSES;
   const spend = SUBSCRIPTIONS.map((s) => ({
     label: techById(s.technologyId)?.name ?? s.technologyId,
@@ -74,15 +78,15 @@ export default function OverviewPage() {
 
       <section className="mt-4 rounded-lg border border-line bg-panel p-4">
         <h2 className="text-sm font-semibold">Deep analysis</h2>
-        <VikingPeek />
+        <VikingPeek stack={stack} />
       </section>
     </AppShell>
   );
 }
 
-function VikingPeek() {
+function VikingPeek({ stack }: { stack: StackItem[] }) {
   const viking = techById("viking")!;
-  const card = recommend({ candidate: viking, catalog: CATALOG, stack: STACK });
+  const card = recommend({ candidate: viking, catalog: CATALOG, stack });
   return (
     <div className="mt-3 grid grid-cols-2 gap-6 text-sm">
       <div>

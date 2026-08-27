@@ -1,0 +1,74 @@
+# Dedicated Tailscale identity for Observatory.
+# https://aos.tail21f530.ts.net/observatory
+# Enrollment uses a minted tagged auth key in secret aos-tailscale-auth (not the expired shared API key).
+# Serves Observatory A directly (not Traefik Host routing).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: aos-tailscale-state
+  namespace: asymk3
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aos
+  namespace: asymk3
+  labels:
+    app.kubernetes.io/name: aos
+    app.kubernetes.io/part-of: observatory
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: aos }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aos
+        app.kubernetes.io/part-of: observatory
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: asym-k1
+      enableServiceLinks: true
+      containers:
+        - name: tailscale
+          image: docker.io/tailscale/tailscale:latest
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "/usr/local/bin/k3s-identity-entrypoint.sh"]
+          env:
+            - { name: TS_HOSTNAME, value: aos }
+            - { name: TS_SERVE_TARGET, value: "http://observatory-a.observatory.svc.cluster.local:80" }
+            - { name: TS_SOCKET, value: /tmp/tailscaled.sock }
+            - { name: TS_STATE_DIR, value: /var/lib/tailscale }
+            - { name: TS_AUTHKEY_FILE, value: /run/secrets/tailscale/authkey }
+            - { name: TS_ADVERTISE_TAGS, value: "tag:homelab-sidecar" }
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -ec
+                - 'tailscale --socket=/tmp/tailscaled.sock status --json | grep -q ''"BackendState": "Running"'''
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 18
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: tailscale-state, mountPath: /var/lib/tailscale }
+            - { name: tailscale-entrypoint, mountPath: /usr/local/bin/k3s-identity-entrypoint.sh, subPath: k3s-identity-entrypoint.sh, readOnly: true }
+            - { name: tailscale-auth, mountPath: /run/secrets/tailscale, readOnly: true }
+            - { name: tailscale-tmp, mountPath: /tmp }
+      volumes:
+        - { name: tailscale-state, persistentVolumeClaim: { claimName: aos-tailscale-state } }
+        - { name: tailscale-entrypoint, configMap: { name: tailscale-identity-entrypoint, defaultMode: 365 } }
+        - { name: tailscale-auth, secret: { secretName: aos-tailscale-auth, items: [{ key: authkey, path: authkey }] } }
+        - { name: tailscale-tmp, emptyDir: {} }

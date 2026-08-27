@@ -116,3 +116,15 @@ describe("LLM JSON parsing", () => {
     expect(parsed.overlapPct).toBe(0);
   });
 });
+
+describe("OmniRoute HTTP errors", () => {
+  it("includes the provider message instead of a bare status", async () => {
+    const { formatOmnirouteHttpError } = await import("../src/analyze-llm.js");
+    expect(
+      formatOmnirouteHttpError(
+        404,
+        '{"error":{"message":"No active credentials for provider: minimax","code":"model_not_found"}}',
+      ),
+    ).toBe("OmniRoute HTTP 404: No active credentials for provider: minimax");
+  });
+});

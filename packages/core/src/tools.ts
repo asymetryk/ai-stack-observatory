@@ -8,7 +8,8 @@ import {
   SUBSCRIPTIONS,
   techById,
 } from "./demo-store.js";
-import type { McpToolName } from "./types.js";
+import type { OperatorNote } from "./operator-notes.js";
+import type { McpToolName, StackItem } from "./types.js";
 
 export interface ToolResult {
   name: McpToolName;
@@ -16,7 +17,17 @@ export interface ToolResult {
   data: unknown;
 }
 
-export function runTool(name: McpToolName, args: Record<string, string | undefined> = {}): ToolResult {
+export interface ToolOverlay {
+  stack?: StackItem[];
+  notes?: OperatorNote[];
+}
+
+export function runTool(
+  name: McpToolName,
+  args: Record<string, string | undefined> = {},
+  overlay: ToolOverlay = {},
+): ToolResult {
+  const stack = overlay.stack ?? STACK;
   switch (name) {
     case "search_technology": {
       const q = (args.q ?? args.query ?? "").toLowerCase();
@@ -29,7 +40,7 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
       return { name, ok: true, data: hits.slice(0, 20) };
     }
     case "get_stack":
-      return { name, ok: true, data: STACK };
+      return { name, ok: true, data: stack };
     case "compare_tools": {
       const ids = (args.ids ?? "cursor,codex,opencode,antigravity").split(",");
       const techs = ids.map((id) => techById(id.trim())).filter(Boolean);
@@ -41,7 +52,7 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
       return {
         name,
         ok: true,
-        data: recommend({ candidate, catalog: CATALOG, stack: STACK }),
+        data: recommend({ candidate, catalog: CATALOG, stack }),
       };
     }
     case "find_alternatives": {
@@ -59,7 +70,7 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
       return {
         name,
         ok: true,
-        data: recommend({ candidate, catalog: CATALOG, stack: STACK }),
+        data: recommend({ candidate, catalog: CATALOG, stack }),
       };
     }
     case "get_subscription_cost":
@@ -75,15 +86,15 @@ export function runTool(name: McpToolName, args: Record<string, string | undefin
       return {
         name,
         ok: true,
-        data: STACK.filter((s) => s.status === "Watching"),
+        data: stack.filter((s) => s.status === "Watching" || s.status === "Evaluating"),
       };
     default:
       return { name, ok: false, data: { error: "unknown tool" } };
   }
 }
 
-export function overlapReport() {
-  return detectOverlapClusters(CATALOG, STACK);
+export function overlapReport(stack: StackItem[] = STACK) {
+  return detectOverlapClusters(CATALOG, stack);
 }
 
 export function recentAnalyses() {

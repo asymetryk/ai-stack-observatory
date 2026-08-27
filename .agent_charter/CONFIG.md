@@ -31,11 +31,12 @@ repo_name: "ai-stack-observatory"
 ## Environments & UAT landing zone
 
 - **uat_host:** `K3s` (`asym-k1` `192.168.68.57` + `asym-k2` `192.168.68.70`)
-- **uat_runtime:** `K3s Deployments behind shared a-asymk3 / b-asymk3 Tailscale + Traefik`
-- **uat_url_or_path:** `https://a-asymk3.tail21f530.ts.net/observatory`
+- **uat_runtime:** `K3s Deployments; Tailscale identity aos in front of lane A`
+- **uat_url_or_path:** `https://aos.tail21f530.ts.net/observatory`
 - **uat_instances:** |
-    A | K3s Deployment observatory-a on asym-k1 | https://a-asymk3.tail21f530.ts.net/observatory
-    B | K3s Deployment observatory-b on asym-k2 | https://b-asymk3.tail21f530.ts.net/observatory
+    aos | Tailscale Serve hostname aos → observatory-a | https://aos.tail21f530.ts.net/observatory
+    A | K3s Deployment observatory-a on asym-k1 | https://aos.tail21f530.ts.net/observatory
+    B | K3s Deployment observatory-b on asym-k2 | http://192.168.68.70:31502/observatory
     LAN A | NodePort 31501 | http://192.168.68.57:31501/observatory
     LAN B | NodePort 31502 | http://192.168.68.70:31502/observatory
 - **uat_manifest_path:** `deployment/k3s/`

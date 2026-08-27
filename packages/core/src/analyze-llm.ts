@@ -148,7 +148,7 @@ export function stackBrief(catalog: Technology[], stack: StackItem[]): string {
     .join("\n");
 }
 
-export function buildJudgePrompt(snapshot: GithubSnapshot, stack: string): string {
+export function buildJudgePrompt(snapshot: GithubSnapshot, stack: string, notes = ""): string {
   return `You are AI Stack Observatory. Decide whether this GitHub project is worth attention versus the operator's actual stack.
 
 Return JSON only with this shape:
@@ -178,12 +178,16 @@ Rules:
 - If relationship is not substitute, closestStackTechnologyId must be null and overlapPct must be 0.
 - Do not pick a closest match from generic flags like API/CLI. Caveman is context packing; do not attach unrelated repos to it.
 - Honor stack statuses. Retired/Replaced/Rejected items are decided — do not recommend re-adding them unless the decision note's gap is newly true.
+- OPERATOR NOTES are durable operator intent. When they conflict with a generic overlay hint, the notes win.
 - IGNORE satellites of tools already Active unless they fill a proven gap the stack lacks.
 - WATCH needs a plausible path into the stack plus some signal (activity, unique capability, or a named gap). A 1-star localhost companion of an owned tool is IGNORE, not WATCH.
-- Operator constraints: no Mac-local UAT (K3s/TrueNAS instead). Hive is collab, not Slack/Discord/Zulip. OmniRoute is the router, not OpenRouter. AgentVault is agent memory; Graft is a repo graph. Phoenix is traces, not Langfuse. Coding harnesses (Cursor, Codex, OpenCode, Antigravity, Ohmypi) are how the operator writes code. Agentic runtimes (agentworkforce-runtime) run named personas for non-coding work — do not treat a coding TUI as a persona harness. Hermes/OpenClaw are retired/replaced. ElevenLabs is owned TTS; MiniMax speech is a fallback, not a second TTS product.
+- Operator constraints: no Mac-local UAT (K3s/TrueNAS instead). Hive is collab, not Slack/Discord/Zulip. OmniRoute is the router, not OpenRouter. AgentVault is agent memory; Graft is a repo graph. Phoenix is traces, not Langfuse. Coding harnesses (Cursor, Codex, OpenCode, Antigravity, Ohmypi, cmux) are how the operator writes code. Prefer cmux + Ohmypi over Comet/Zeron for coding-agent session control. Agentic runtimes (agentworkforce-runtime) run named personas for non-coding work — do not treat a coding TUI as a persona harness. Hermes/OpenClaw are retired/replaced. ElevenLabs is owned TTS; MiniMax speech is a fallback, not a second TTS product.
 
 STACK (id | name | status | categories | description):
 ${stack}
+
+OPERATOR NOTES (durable intent — honor these in the recommendation):
+${notes || "(none yet)"}
 
 GITHUB:
 ${JSON.stringify(
@@ -207,7 +211,7 @@ ${JSON.stringify(
 }
 
 export function omnirouteConfig(): { baseUrl: string; apiKey: string; model: string } | null {
-  const apiKey = process.env.OMNIROUTE_API_KEY ?? process.env.OPENAI_API_KEY ?? "";
+  const apiKey = (process.env.OMNIROUTE_API_KEY ?? process.env.OPENAI_API_KEY ?? "").trim();
   if (!apiKey) return null;
   const baseUrl = (process.env.OMNIROUTE_BASE_URL ?? "http://192.168.68.51:20129/v1").replace(
     /\/+$/,
@@ -216,19 +220,32 @@ export function omnirouteConfig(): { baseUrl: string; apiKey: string; model: str
   return {
     baseUrl,
     apiKey,
-    model: process.env.OMNIROUTE_MODEL ?? "minimax/MiniMax-M3",
+    model: (process.env.OMNIROUTE_MODEL ?? "minimax/MiniMax-M3").trim(),
   };
+}
+
+export function formatOmnirouteHttpError(status: number, body: string): string {
+  let detail = "";
+  try {
+    const parsed = JSON.parse(body) as { error?: { message?: string }; message?: string };
+    detail = parsed.error?.message ?? parsed.message ?? "";
+  } catch {
+    detail = body;
+  }
+  detail = detail.replace(/\s+/g, " ").trim().slice(0, 180);
+  return detail ? `OmniRoute HTTP ${status}: ${detail}` : `OmniRoute HTTP ${status}`;
 }
 
 export async function judgeAgainstStack(opts: {
   snapshot: GithubSnapshot;
   catalog: Technology[];
   stack: StackItem[];
+  notes?: string;
   fetchImpl?: typeof fetch;
 }): Promise<StackJudgment | null> {
   const cfg = omnirouteConfig();
   if (!cfg) return null;
-  const prompt = buildJudgePrompt(opts.snapshot, stackBrief(opts.catalog, opts.stack));
+  const prompt = buildJudgePrompt(opts.snapshot, stackBrief(opts.catalog, opts.stack), opts.notes);
   const fetchImpl = opts.fetchImpl ?? fetch;
   const res = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {
     method: "POST",
@@ -250,7 +267,9 @@ export async function judgeAgainstStack(opts: {
     }),
     signal: AbortSignal.timeout(45_000),
   });
-  if (!res.ok) throw new Error(`OmniRoute HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new Error(formatOmnirouteHttpError(res.status, await res.text()));
+  }
   const body = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };

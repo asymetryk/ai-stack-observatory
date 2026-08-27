@@ -1,10 +1,14 @@
-import { SUBSCRIPTIONS, detectOverlapClusters, CATALOG, STACK, techById } from "@ai-stack-observatory/core";
+import { SUBSCRIPTIONS, detectOverlapClusters, CATALOG, techById } from "@ai-stack-observatory/core";
 import { AppShell } from "@/components/app-shell";
 import { SpendDonut } from "@/components/spend-donut";
+import { loadLiveStack } from "@/lib/notes-store";
 
-export default function SubscriptionsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SubscriptionsPage() {
+  const stack = await loadLiveStack();
   const total = SUBSCRIPTIONS.reduce((s, x) => s + x.priceUsd, 0);
-  const clusters = detectOverlapClusters(CATALOG, STACK);
+  const clusters = detectOverlapClusters(CATALOG, stack);
   const coding = clusters.find((c) => c.technologyIds.includes("cursor"));
   return (
     <AppShell current="/subscriptions">

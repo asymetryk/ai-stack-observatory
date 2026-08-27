@@ -1,7 +1,9 @@
-import { analyzeRepository, techById } from "@ai-stack-observatory/core";
+import { analyzeRepository, notesForAnalysis, techById, type OperatorNote } from "@ai-stack-observatory/core";
 import Link from "next/link";
 import { AppShell, StatusPill } from "@/components/app-shell";
+import { AddNoteForm, OperatorNotes } from "@/components/operator-notes";
 import { withBasePath } from "@/lib/base-path";
+import { loadLiveOverlay } from "@/lib/notes-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,11 +15,15 @@ export default async function AnalyzePage({
 }) {
   const params = await searchParams;
   const url = params.url ?? "";
-  const result = url ? await analyzeRepository(url) : null;
+  const overlay = await loadLiveOverlay();
+  const result = url
+    ? await analyzeRepository(url, { stack: overlay.stack, notes: overlay.notes })
+    : null;
+  const notes = url ? notesForAnalysis(overlay.notes, url) : [];
 
   return (
     <AppShell current="/analyze">
-      <h1 className="text-xl font-semibold">Should I care?</h1>
+      <h1 className="text-balance text-xl font-semibold">Should I care?</h1>
       <form action={withBasePath("/analyze")} className="mt-4 flex gap-2">
         <label className="sr-only" htmlFor="analyze-url">
           GitHub repository URL
@@ -28,9 +34,9 @@ export default async function AnalyzePage({
           defaultValue={url || "https://github.com/example/viking"}
           className="h-11 flex-1 rounded-md border border-line bg-panel px-3"
         />
-        <button className="rounded-md bg-watch px-4 text-black">Analyze</button>
+        <button className="h-11 rounded-md bg-evaluate px-4 text-sm font-semibold text-black">Analyze</button>
       </form>
-      {result ? <Result result={result} /> : null}
+      {result ? <Result result={result} notes={notes} /> : null}
     </AppShell>
   );
 }
@@ -44,8 +50,10 @@ function sourceLabel(source: string): string {
 
 function Result({
   result,
+  notes,
 }: {
   result: Awaited<ReturnType<typeof analyzeRepository>>;
+  notes: OperatorNote[];
 }) {
   const { tech, card, url, error } = result;
   const closest = card.closestStackTechnologyId
@@ -63,7 +71,7 @@ function Result({
     <article className="mt-6 rounded-lg border border-line bg-panel p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold">{tech.name}</h2>
+          <h2 className="text-balance text-2xl font-semibold">{tech.name}</h2>
           <p className="text-sm text-muted">{url}</p>
           <p className="mt-1 text-xs text-muted">{sourceLabel(card.analysisSource)}</p>
         </div>
@@ -81,7 +89,7 @@ function Result({
       <dl className="mt-6 grid grid-cols-4 gap-4 text-sm">
         <div>
           <dt className="text-muted">Overlap</dt>
-          <dd className="text-2xl">
+          <dd className="text-2xl tabular-nums">
             {card.relationship === "substitute" ? `${card.overlapPct}%` : "—"}
           </dd>
         </div>
@@ -99,10 +107,12 @@ function Result({
         </div>
         <div>
           <dt className="text-muted">Confidence</dt>
-          <dd className="text-2xl">{card.confidence}%</dd>
+          <dd className="text-2xl tabular-nums">{card.confidence}%</dd>
         </div>
       </dl>
-      <p className="mt-6 max-w-3xl text-muted">{card.rationale}</p>
+      <OperatorNotes notes={notes} />
+      <AddNoteForm kind="analysis" url={url} />
+      <p className="mt-6 max-w-3xl text-pretty text-muted">{card.rationale}</p>
       <h3 className="mt-6 text-sm font-semibold">Why {card.recommendation}?</h3>
       <ul className="mt-2 list-disc pl-5 text-sm text-muted">
         {card.why.map((w) => (

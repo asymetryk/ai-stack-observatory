@@ -1,0 +1,25 @@
+# Operator notes PVC. Apply this file; do not apply web.yaml as a rollout
+# (that resets the image tag and SOURCE_REVISION).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: observatory-a-notes
+  namespace: observatory
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: observatory-b-notes
+  namespace: observatory
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 64Mi

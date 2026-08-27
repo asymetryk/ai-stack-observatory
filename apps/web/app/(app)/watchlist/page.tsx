@@ -1,8 +1,12 @@
-import { STACK, techById } from "@ai-stack-observatory/core";
+import { techById } from "@ai-stack-observatory/core";
 import { AppShell, StatusPill } from "@/components/app-shell";
+import { loadLiveStack } from "@/lib/notes-store";
 
-export default function WatchlistPage() {
-  const items = STACK.filter((s) => s.status === "Watching" || s.status === "Evaluating");
+export const dynamic = "force-dynamic";
+
+export default async function WatchlistPage() {
+  const stack = await loadLiveStack();
+  const items = stack.filter((s) => s.status === "Watching" || s.status === "Evaluating");
   return (
     <AppShell current="/watchlist">
       <h1 className="text-balance text-xl font-semibold">Watch List</h1>

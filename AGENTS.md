@@ -22,7 +22,7 @@ Recommendations: **USE / EVALUATE / WATCH / IGNORE / REPLACE / RETIRE**.
 - Core: `packages/core`
 - DB schema: `packages/db`
 - CLI: `packages/cli` binary `observatory`
-- UAT: K3s A/B behind `https://a-asymk3.tail21f530.ts.net/observatory` and `https://b-asymk3.tail21f530.ts.net/observatory`. Never local UAT, `next dev`, Colima, or Docker on the operator Mac. SSH: `ssh -i ~/.ssh/surface_m1r23ht_ed25519 howard@192.168.68.57` then `sudo -n k3s kubectl`.
+- UAT: Tailscale `https://aos.tail21f530.ts.net/observatory` (K3s lane A). LAN A/B: `http://192.168.68.57:31501/observatory` and `http://192.168.68.70:31502/observatory`. Never local UAT, `next dev`, Colima, or Docker on the operator Mac. SSH: `ssh -i ~/.ssh/surface_m1r23ht_ed25519 howard@192.168.68.57` then `sudo -n k3s kubectl`.
 - Tracker: OpenProject [Repo: AI Stack Observatory](https://openproject.tail21f530.ts.net/projects/repo-ai-stack-observatory) (id 52), WPs 656–666
 - Coordination: Asymetryk Hive `#observatory` (`8006d17e-0dc0-456e-b2dc-d3e459843423`, `wss://asymetryk-hive.tail21f530.ts.net`). Never `buzz-candidate`.
 

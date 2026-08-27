@@ -1,11 +1,15 @@
 import {
-  STACK,
+  notesForStackItem,
   techById,
   type StackLane,
   type StackStatus,
 } from "@ai-stack-observatory/core";
 import Link from "next/link";
 import { AppShell, StatusPill } from "@/components/app-shell";
+import { AddNoteForm, OperatorNotes } from "@/components/operator-notes";
+import { loadLiveOverlay } from "@/lib/notes-store";
+
+export const dynamic = "force-dynamic";
 
 const LANES: { id: StackLane; label: string }[] = [
   { id: "access", label: "Model access" },
@@ -33,17 +37,19 @@ export default async function StackPage({
 }) {
   const view = (await searchParams).view ?? "all";
   const filter = FILTERS.find((f) => f.id === view) ?? FILTERS[0];
-  const items = STACK.filter((item) =>
+  const overlay = await loadLiveOverlay();
+  const items = overlay.stack.filter((item) =>
     filter.statuses ? filter.statuses.includes(item.status) : true,
   );
+  const notes = overlay.notes;
 
   return (
     <AppShell current="/stack">
       <h1 className="text-balance text-xl font-semibold">My Stack</h1>
       <p className="mt-1 max-w-3xl text-pretty text-sm text-muted">
-        Operator overlay as of 2026-08-25. Coding harnesses are how you write
-        code (IDE, CLI, TUI). Agentic runtimes run named personas for other
-        work. Each row is a decision; Analyze uses this same record.
+        Operator overlay as of 2026-08-26. Coding harnesses are how you write
+        code (IDE, CLI, TUI, multiplexer). Agentic runtimes run named personas.
+        Add a note on a row, or ask the copilot from any screen.
       </p>
       <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Stack view">
         {FILTERS.map((f) => {
@@ -98,6 +104,8 @@ export default async function StackPage({
                         <StatusPill status={item.status} />
                       </div>
                       <p className="mt-2 text-pretty text-sm text-muted">{item.decision}</p>
+                      <OperatorNotes notes={notesForStackItem(notes, item.technologyId)} />
+                      <AddNoteForm kind="stack" technologyId={item.technologyId} />
                     </li>
                   );
                 })}

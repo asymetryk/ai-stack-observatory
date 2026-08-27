@@ -27,6 +27,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
+RUN mkdir -p /data && chown 1000:1000 /data
+ENV OPERATOR_NOTES_PATH=/data/operator-notes.json
 EXPOSE 3000
 USER node
 CMD ["node", "apps/web/server.js"]

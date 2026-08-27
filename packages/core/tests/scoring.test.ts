@@ -117,6 +117,8 @@ describe("tools and copilot", () => {
     expect(byId.airtable?.monthlyCostUsd).toBe(24);
     expect(byId.ohmypi?.status).toBe("Active");
     expect(byId.ohmypi?.lane).toBe("coding");
+    expect(byId.cmux?.status).toBe("Active");
+    expect(byId.cmux?.lane).toBe("coding");
     expect(byId.cursor?.lane).toBe("coding");
     expect(byId["agentworkforce-runtime"]?.lane).toBe("agents");
     expect(byId.hermes?.lane).toBe("agents");

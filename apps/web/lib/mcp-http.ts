@@ -1,5 +1,6 @@
 import { MCP_TOOLS, runTool, type McpToolName } from "@ai-stack-observatory/core";
 import { createObservatoryMcpHandler, mcpDiscovery } from "@ai-stack-observatory/core/mcp";
+import { loadLiveOverlay } from "./notes-store";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -9,7 +10,10 @@ const CORS_HEADERS = {
   "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
 };
 
-const mcpHandler = createObservatoryMcpHandler();
+const mcpHandler = createObservatoryMcpHandler(async () => {
+  const overlay = await loadLiveOverlay();
+  return { stack: overlay.stack, notes: overlay.notes };
+});
 
 export function mcpAuthorized(req: Request) {
   const header = req.headers.get("authorization") ?? "";
@@ -89,7 +93,8 @@ export async function handleMcpPost(req: Request) {
   if (!tool || !MCP_TOOLS.includes(tool)) {
     return json({ error: "unknown tool" }, 400);
   }
-  return json(runTool(tool, rest.arguments ?? {}));
+  const overlay = await loadLiveOverlay();
+  return json(runTool(tool, rest.arguments ?? {}, { stack: overlay.stack, notes: overlay.notes }));
 }
 
 export async function handleMcpDelete(req: Request) {

@@ -37,13 +37,13 @@ pnpm observatory inspect https://github.com/example/viking
 
 Real Model Context Protocol server (Streamable HTTP + stdio), not a homemade REST wrapper.
 
-Remote (K3s A): `http://192.168.68.57:31501/observatory/mcp` with `Authorization: Bearer aso_demo`.
+Remote (Tailscale `aos`): `https://aos.tail21f530.ts.net/observatory/mcp` with `Authorization: Bearer aso_demo`.
 
 ```json
 {
   "mcpServers": {
     "ai-stack-observatory": {
-      "url": "http://192.168.68.57:31501/observatory/mcp",
+      "url": "https://aos.tail21f530.ts.net/observatory/mcp",
       "headers": { "Authorization": "Bearer aso_demo" }
     }
   }

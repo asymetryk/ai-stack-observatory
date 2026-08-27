@@ -1,5 +1,8 @@
-import { STACK, recommend, techById, CATALOG } from "@ai-stack-observatory/core";
+import { recommend, techById, CATALOG } from "@ai-stack-observatory/core";
 import { RadarPageClient, type RadarEntry } from "@/components/tech-radar";
+import { loadLiveStack } from "@/lib/notes-store";
+
+export const dynamic = "force-dynamic";
 
 function ringFor(status: string, recommendation: string) {
   if (status === "Active") return "USE";
@@ -10,12 +13,13 @@ function ringFor(status: string, recommendation: string) {
   return recommendation;
 }
 
-export default function RadarPage() {
+export default async function RadarPage() {
+  const stack = await loadLiveStack();
   const entries: RadarEntry[] = [];
-  for (const item of STACK) {
+  for (const item of stack) {
     const tech = techById(item.technologyId);
     if (!tech) continue;
-    const card = recommend({ candidate: tech, catalog: CATALOG, stack: STACK });
+    const card = recommend({ candidate: tech, catalog: CATALOG, stack });
     entries.push({
       id: tech.id,
       name: tech.name,

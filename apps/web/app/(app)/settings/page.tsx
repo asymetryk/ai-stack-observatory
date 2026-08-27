@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app-shell";
 const HTTP_SNIPPET = `{
   "mcpServers": {
     "ai-stack-observatory": {
-      "url": "http://192.168.68.57:31501/observatory/mcp",
+      "url": "https://aos.tail21f530.ts.net/observatory/mcp",
       "headers": {
         "Authorization": "Bearer aso_demo"
       }
@@ -43,7 +43,7 @@ export default function SettingsPage() {
           className="mt-1 h-10 w-full rounded-md border border-line bg-bg px-3"
         />
         <label className="mt-4 block text-xs text-muted" htmlFor="mcp-http-snippet">
-          Cursor remote URL (K3s A)
+          Cursor remote URL (aos)
         </label>
         <textarea
           id="mcp-http-snippet"
