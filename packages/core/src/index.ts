@@ -1,7 +1,4 @@
 export * from "./types.js";
-export * from "./scoring.js";
-export * from "./overlap.js";
-export * from "./demo-store.js";
 export * from "./tools.js";
 export * from "./ingest/landscape.js";
 export * from "./ingest/mcp-registry.js";
@@ -9,3 +6,9 @@ export * from "./ingest/github.js";
 export * from "./copilot.js";
 export * from "./analyze-url.js";
 export * from "./analyze-llm.js";
+export * from "./catalog-types.js";
+export * from "./repository.js";
+export * from "./catalog.js";
+export * from "./comparisons.js";
+export * from "./stack-advice.js";
+export * from "./stack-builder.js";

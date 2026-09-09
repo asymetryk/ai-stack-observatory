@@ -1,33 +1,6 @@
 import Link from "next/link";
-import { withBasePath } from "@/lib/base-path";
+import { RepositoryIntake } from "@/components/observatory-explore";
 
 export default function LandingPage() {
-  return (
-    <div className="min-h-dvh bg-bg">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-semibold">AI Stack Observatory</span>
-        <Link href="/overview" className="rounded-md bg-evaluate px-4 py-2 text-sm text-black">
-          Open demo stack
-        </Link>
-      </header>
-      <section className="mx-auto max-w-3xl px-6 py-24 text-center">
-        <p className="text-sm uppercase tracking-[0.2em] text-muted">Decision intelligence</p>
-        <h1 className="mt-4 text-5xl font-semibold leading-tight">
-          Interesting, but you don&apos;t need this.
-        </h1>
-        <p className="mt-6 text-lg text-muted">
-          Know what exists, know what you already have, understand the overlap, and know what is
-          worth your attention. Paste a GitHub URL. Get a recommendation in under 60 seconds.
-        </p>
-        <form action={withBasePath("/analyze")} className="mt-10 flex gap-3">
-          <input
-            name="url"
-            placeholder="https://github.com/example/viking"
-            className="h-12 flex-1 rounded-md border border-line bg-panel px-4"
-          />
-          <button className="h-12 rounded-md bg-watch px-6 font-medium text-black">Analyze</button>
-        </form>
-      </section>
-    </div>
-  );
+  return <div className="min-h-dvh bg-bg"><header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6"><span className="font-semibold">AI Stack Observatory</span><div className="flex gap-5 text-sm"><Link href="/explore" className="text-evaluate hover:underline">Explore tools</Link><Link href="/overview" className="rounded-md bg-evaluate px-4 py-2 text-black">Open My Observatory</Link></div></header><section className="mx-auto max-w-4xl px-6 py-20"><p className="text-center text-sm uppercase tracking-[0.2em] text-muted">Evidence-backed stack decisions</p><h1 className="mt-5 text-center text-5xl font-semibold leading-tight">Know the job.<br />Check the evidence.<br />Build only what you need.</h1><p className="mx-auto mt-6 max-w-2xl text-center text-lg leading-8 text-muted">Turn a GitHub repository into a reusable assessment. Discover alternatives, compare real trade-offs, and keep your own stack decisions separate from general tool claims.</p><div className="mt-10"><RepositoryIntake /></div><div className="mt-8 flex justify-center gap-6 text-sm"><Link href="/explore" className="text-evaluate underline">Browse the catalog</Link><Link href="/stack" className="text-evaluate underline">Manage My Stack</Link><Link href="/build" className="text-evaluate underline">Build from scratch</Link></div></section></div>;
 }

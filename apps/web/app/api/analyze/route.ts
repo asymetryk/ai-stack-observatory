@@ -1,18 +1,12 @@
-import { NextResponse } from "next/server";
-import { CATALOG, analyzeRepository } from "@ai-stack-observatory/core";
+import { analyzeRepository, ObservatoryError } from "@ai-stack-observatory/core";
+import { apiResponse, requestObject } from "@/lib/api-response";
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as { url?: string };
-  const url = body.url ?? "";
-  const result = await analyzeRepository(url);
-  return NextResponse.json({
-    url: result.url,
-    catalogSize: CATALOG.length,
-    source: result.source,
-    card: result.card,
-    summary: result.card.summary,
-    error: result.error ?? null,
+  return apiResponse(async () => {
+    const body = await requestObject(req);
+    if (typeof body.url !== "string") throw new ObservatoryError("invalid_input", "GitHub URL is required");
+    return { entry: await analyzeRepository(body.url) };
   });
 }

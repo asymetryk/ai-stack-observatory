@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@ai-stack-observatory/core", "@ai-stack-observatory/db"],
   serverExternalPackages: ["@modelcontextprotocol/server", "@modelcontextprotocol/core"],
   output: "standalone",
+  experimental: { cpus: 2 },
   basePath,
   env: {
     BASE_PATH: basePath,

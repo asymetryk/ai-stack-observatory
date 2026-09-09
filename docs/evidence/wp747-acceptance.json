@@ -1,0 +1,130 @@
+{
+  "workPackage": 747,
+  "generatedAt": "2026-09-08T23:59:42.816Z",
+  "branch": "wp-747-repository-stack-guidance",
+  "baseline": "35eaa8778dbbd305278bd84c7711338044adebfa",
+  "uatUrl": "http://192.168.68.57:31934/observatory",
+  "namespace": "observatory-wp747",
+  "sourceDigest": "7dfafb80ba09aeeabe6ef496564cf7b3eaa32dedd02af2f5dd5b545e3775760e",
+  "runtimeDigest": "95bad1a95c4ef76ce2fc39aefb1330740ccdde1b2beb435a3f0b6edbac324d54",
+  "image": "docker.io/library/node@sha256:4d676821dff059fd00d277ee4261ef34ea712317fed0737c03941481b5760c96",
+  "pod": "wp747-web-7cd7798fc-fvhzn",
+  "node": "asym-k1",
+  "gates": {
+    "install": 0,
+    "lint": 0,
+    "typecheck": 0,
+    "test": 0,
+    "build": 0,
+    "coreTests": 13,
+    "webTests": 3,
+    "nativeBrowserExit": 0,
+    "parityExit": 0,
+    "cliExit": 0
+  },
+  "acceptance": [
+    {
+      "id": 1,
+      "result": "pass",
+      "proof": "Real HydraDB intake; one canonical repository entry; all 70 entries unchanged across pod replacement. CLI invalid URL and real missing repository reject without catalog mutation; simulated private/missing, rate-limit and access-denied upstream boundaries map to explicit errors."
+    },
+    {
+      "id": 2,
+      "result": "pass",
+      "proof": "HydraDB assessed revision 2: graph database, AGPL-3.0, README and cypher-compat.md plus architecture/deployment evidence, documented/inference/unknown labels, timestamps and source excerpts. Performance remains unknown; no submitted code executed or installed."
+    },
+    {
+      "id": 3,
+      "result": "pass",
+      "proof": "Real Neo4j/FalkorDB discovery and three-way graph comparison. cmux/Ghostty/tmux researched and browsed by agent-workspace/terminal-emulator/terminal-multiplexer; terminal relationships are complements, not substitutes."
+    },
+    {
+      "id": 4,
+      "result": "pass",
+      "proof": "HydraDB explicitly considering/not installed with nullable cost, preference/notes and saved WATCH decision. Howard’s existing current cmux preference retained. Persisted advice uses those records separately from general assessment."
+    },
+    {
+      "id": 5,
+      "result": "pass",
+      "proof": "Final candidate POST200 saved plan e9eafb76-f553-4e94-98d8-21f0a439b734: FalkorDB, Ghostty and tmux, source-qualified connections, known-job alternatives and unresolved constraint review. CLI unavailable-backend planning exits 1 with intelligence_unavailable and saves no fallback."
+    },
+    {
+      "id": 6,
+      "result": "pass",
+      "proof": "Meaningful assessment history, saved revision-2 WATCH decision/revisit conditions, watchlist and plans survive reload/pod replacement without resetting operator state."
+    },
+    {
+      "id": 7,
+      "result": "pass",
+      "proof": "MCP initialize/notification/tools-list and actual search/stack/graph+terminal comparison/advice/watchlist calls; CLI search/stack/compare/advice/plan-list/watch match the same persisted HTTP facts."
+    }
+  ],
+  "browser": {
+    "version": "151.0.7922.34",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "criticalFailures": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "cancelledPrefetches": "Retained separately only when net::ERR_ABORTED, next-router-prefetch=1, and non-navigation. Raw failures are preserved outside the repository."
+  },
+  "persistence": {
+    "equalAfterPodReplacement": true,
+    "catalogCount": 70,
+    "hydraRevision": 2,
+    "plans": [
+      "4d7c35d4-c4a7-4978-8c08-bb897e9019f8",
+      "ae3b15c8-1190-473a-9d9d-8fa1ae7a75d7"
+    ],
+    "decision": {
+      "technologyId": "github:hydra-db/hydradb",
+      "recommendation": "WATCH",
+      "rationale": "UAT evaluation only: not installed. Watch required OpenCypher coverage and review AGPL terms before adoption.",
+      "revisitWhen": [
+        "Required query features become supported",
+        "Operational and license review is complete"
+      ],
+      "basedOnRevision": 2,
+      "updatedAt": "2026-09-08T22:41:45.427Z"
+    },
+    "stackItem": {
+      "technologyId": "github:hydra-db/hydradb",
+      "usage": "considering",
+      "status": "Watching",
+      "lane": "platform",
+      "monthlyCostUsd": null,
+      "decision": "Watch as a graph-storage candidate, not as a complete agent memory system.",
+      "notes": "UAT evaluation only; HydraDB is not installed. Required Cypher features and AGPL obligations must be reviewed.",
+      "preference": "UAT preference: favor simple operations and explicit compatibility evidence.",
+      "decided": "2026-09-08",
+      "updatedAt": "2026-09-08T22:43:04.974Z",
+      "source": "Explicit operator update"
+    }
+  },
+  "visualCompare": {
+    "northStars": [
+      "docs/north-stars/wp747-greenfield-1920x1080.png",
+      "docs/north-stars/module-gallery.jpg"
+    ],
+    "result": "pass",
+    "layout": "Dark operator shell, top goal/constraint form, wide minimum-stack graph/table and narrower My Stack panel. Longer real evidence and unresolved choices continue below the primary viewport rather than being truncated.",
+    "tokens": "Existing navy surfaces, blue actions, green personal-preference text and amber uncertainty/status. Graph controls use the library dark mode and zoom was exercised.",
+    "semantics": "Mock percentages, fabricated confidence and decorative connections are not reproduced. All graph edges come from the saved plan; existing inventory and general evidence stay separate.",
+    "scope": "1920x1080 Chrome only; secondary viewports not claimed."
+  },
+  "limitations": [
+    "Private UAT only; existing demo MCP bearer is not a production authentication boundary.",
+    "Node/SQLite single-volume runtime; no Postgres data migration or stateless Cloudflare production compatibility is claimed.",
+    "Plans are proposed architecture. Performance, compatibility, license suitability and deployment constraints require review, not assumed compliance.",
+    "Human review, parent-owned status transition, merge and production promotion are not automated approvals."
+  ],
+  "links": {
+    "workPackage": "https://openproject.tail21f530.ts.net/work_packages/747",
+    "evidence": "https://openproject.tail21f530.ts.net/projects/repo-ai-stack-observatory/wiki/evidence",
+    "architecture": "https://openproject.tail21f530.ts.net/projects/repo-ai-stack-observatory/wiki/architecture",
+    "buzz": "https://asymetryk-hive.tail21f530.ts.net/?channel=8006d17e-0dc0-456e-b2dc-d3e459843423&thread=4e4f8951b797d8f85b392f25ecc356895366f86affff2e04fcbc2f0f547bf90a"
+  },
+  "rawEvidence": "/hq/sessions/observatory-build/evidence/wp747-final"
+}

@@ -1,49 +1,17 @@
-import { SUBSCRIPTIONS, detectOverlapClusters, CATALOG, STACK, techById } from "@ai-stack-observatory/core";
+import Link from "next/link";
+import { getRepository } from "@ai-stack-observatory/core";
 import { AppShell } from "@/components/app-shell";
 import { SpendDonut } from "@/components/spend-donut";
+import { button, checkedDate, detailHref, PageHeading, panel } from "@/components/observatory-ui";
+
+export const dynamic = "force-dynamic";
 
 export default function SubscriptionsPage() {
-  const total = SUBSCRIPTIONS.reduce((s, x) => s + x.priceUsd, 0);
-  const clusters = detectOverlapClusters(CATALOG, STACK);
-  const coding = clusters.find((c) => c.technologyIds.includes("cursor"));
-  return (
-    <AppShell current="/subscriptions">
-      <h1 className="text-xl font-semibold">Cost Intelligence</h1>
-      <p className="mt-1 text-sm text-muted">
-        Advisory only. Overlap does not mean you should cancel.
-      </p>
-      <div className="mt-6 grid grid-cols-2 gap-4">
-        <section className="rounded-lg border border-line bg-panel p-4">
-          <p className="text-xs text-muted">Monthly listed spend</p>
-          <p className="text-4xl font-semibold">${total}</p>
-          <p className="text-sm text-muted">Annualized ${total * 12} · operator-stated + estimates</p>
-          <SpendDonut
-            slices={SUBSCRIPTIONS.map((s) => ({
-              label: techById(s.technologyId)?.name ?? s.technologyId,
-              value: s.priceUsd,
-            }))}
-          />
-          <table className="mt-4 w-full text-sm">
-            <tbody>
-              {SUBSCRIPTIONS.map((s) => (
-                <tr key={s.id} className="border-t border-line">
-                  <td className="py-2">{techById(s.technologyId)?.name}</td>
-                  <td>${s.priceUsd}/mo</td>
-                  <td className="text-muted">{s.renewal ? `renews ${s.renewal}` : "stated amount"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <section className="rounded-lg border border-line bg-panel p-4">
-          <h2 className="text-sm font-semibold">Potential redundant subscriptions</h2>
-          <p className="mt-3 text-sm text-muted">
-            {coding
-              ? `${coding.technologyIds.join(", ")} share ${coding.sharedPct}% capabilities as coding harnesses (IDE/CLI/TUI). That is a different job from agentic runtimes. Estimated avoidable spend is only if you collapsed paid coding seats — advisory, do not auto-cancel.`
-              : "No high-overlap paid cluster."}
-          </p>
-        </section>
-      </div>
-    </AppShell>
-  );
+  const repository = getRepository();
+  const entries = repository.listEntries();
+  const current = repository.getStack().filter((item) => item.usage === "current");
+  const unknown = current.filter((item) => item.monthlyCostUsd === null);
+  const known = current.filter((item) => item.monthlyCostUsd !== null);
+  const subtotal = known.reduce((sum, item) => sum + (item.monthlyCostUsd ?? 0), 0);
+  return <AppShell current="/subscriptions"><PageHeading title="Cost intelligence">Recorded monthly costs for current tools. These are operator-stated amounts or imported estimates, not live invoices; blank cost means unknown, not free.</PageHeading><div className="grid grid-cols-[minmax(0,1.6fr)_minmax(22rem,1fr)] gap-5"><section className={panel}><p className="text-sm text-muted">{unknown.length ? "Known monthly subtotal — incomplete" : "Recorded monthly total"}</p><p className="mt-2 text-4xl font-semibold">${subtotal.toFixed(2)}</p><p className="mt-2 text-sm text-muted">{unknown.length ? `${unknown.length} current tool costs unknown. A complete total cannot be calculated.` : `Annualized recorded amount: $${(subtotal * 12).toFixed(2)}. No billing changes are made here.`}</p>{subtotal > 0 ? <SpendDonut slices={known.filter((item) => (item.monthlyCostUsd ?? 0) > 0).map((item) => ({ label: entries.find((entry) => entry.id === item.technologyId)?.name ?? item.technologyId, value: item.monthlyCostUsd ?? 0 }))} /> : <p className="mt-4 text-sm text-muted">No positive monthly costs recorded.</p>}<table className="mt-5 w-full text-left text-sm"><caption className="pb-3 text-left text-xs text-muted">Current inventory only; previous and considering tools are excluded.</caption><thead><tr className="border-b border-line text-muted"><th className="py-2">Tool</th><th>Monthly USD</th><th>Recorded provenance</th></tr></thead><tbody>{current.map((item) => <tr className="border-b border-line" key={item.technologyId}><td className="py-3"><Link href={detailHref(item.technologyId)} className="text-evaluate">{entries.find((entry) => entry.id === item.technologyId)?.name ?? item.technologyId}</Link></td><td>{item.monthlyCostUsd === null ? "Unknown" : `$${item.monthlyCostUsd.toFixed(2)}`}</td><td className="max-w-sm py-3 text-xs leading-5 text-muted">{item.source ?? "Imported operator record"}<br />{checkedDate(item.updatedAt)}</td></tr>)}</tbody></table></section><aside className={panel}><h2 className="font-semibold">Review value before cancelling</h2><p className="mt-3 text-sm leading-6 text-muted">A shared category is not evidence of redundant spend. Compare the actual job, deployment, compatibility and your personal workflow before replacing or retiring a tool.</p><p className="mt-3 text-sm leading-6 text-muted">Update costs and notes in My Stack. Save REPLACE or RETIRE with a rationale and conditions to revisit; no subscription is cancelled automatically.</p><div className="mt-5 flex gap-3"><Link href="/stack" className={button}>Edit costs</Link><Link href="/matrix" className={button}>Compare tools</Link></div></aside></div></AppShell>;
 }

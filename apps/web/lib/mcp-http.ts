@@ -84,12 +84,12 @@ export async function handleMcpPost(req: Request) {
     return withCors(await mcpHandler.fetch(req, { parsedBody: body }));
   }
 
-  const rest = body as { tool?: string; arguments?: Record<string, string> };
+  const rest = body as { tool?: string; arguments?: Record<string, unknown> };
   const tool = rest.tool as McpToolName;
   if (!tool || !MCP_TOOLS.includes(tool)) {
     return json({ error: "unknown tool" }, 400);
   }
-  return json(runTool(tool, rest.arguments ?? {}));
+  return json(await runTool(tool, rest.arguments ?? {}));
 }
 
 export async function handleMcpDelete(req: Request) {

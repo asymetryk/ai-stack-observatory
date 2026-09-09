@@ -19,3 +19,6 @@ cloudflare-env.d.ts
 .cursor
 uploads
 .playwright-cli/
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal

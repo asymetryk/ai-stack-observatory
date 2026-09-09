@@ -8,8 +8,7 @@
   "scripts": {
     "start": "node --import tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit",
-    "test": "node --import tsx src/index.ts inspect https://github.com/example/viking"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@ai-stack-observatory/core": "workspace:*",

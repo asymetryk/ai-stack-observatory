@@ -1,0 +1,25 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { CatalogEntry, ComparisonResult } from "@ai-stack-observatory/core";
+import { useResource } from "./observatory-data";
+import { button, checkedDate, compareHref, detailHref, EmptyState, EntryTags, ErrorNotice, Fact, input, panel, primaryButton, Relationships } from "./observatory-ui";
+
+export function CatalogComparison({ ids }: { ids: string[] }) {
+  const catalog = useResource<{ entries: CatalogEntry[] }>("/api/catalog");
+  const [selected, setSelected] = useState(ids);
+  const [query, setQuery] = useState("");
+  const entries = catalog.data?.entries ?? [];
+  return <div className="space-y-5"><section className={panel}><h2 className="font-semibold">Choose 2–6 tools</h2><p className="mt-2 text-sm text-muted">Compare jobs, compatibility and operational requirements. Shared protocol or form factor alone does not establish interchangeability.</p><label className="mt-4 block text-sm">Find a catalog entry<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className={`${input} mt-1 max-w-lg`} placeholder="Filter by name or job" /></label><ErrorNotice error={catalog.error} />{catalog.loading ? <p role="status" className="mt-3 text-sm text-muted">Loading catalog…</p> : null}<div className="mt-3 flex max-h-40 flex-wrap gap-2 overflow-auto">{entries.filter((entry) => `${entry.name} ${entry.primaryCategory ?? ""}`.toLowerCase().includes(query.toLowerCase())).map((entry) => <label key={entry.id} className={`flex cursor-pointer items-center gap-2 rounded border px-3 py-2 text-sm ${selected.includes(entry.id) ? "border-evaluate bg-panel-2" : "border-line"}`}><input type="checkbox" checked={selected.includes(entry.id)} disabled={!selected.includes(entry.id) && selected.length >= 6} onChange={(event) => setSelected((values) => event.target.checked ? [...values, entry.id] : values.filter((id) => id !== entry.id))} />{entry.name}</label>)}</div><div className="mt-4 flex items-center gap-3">{selected.length >= 2 && selected.length <= 6 ? <Link className={primaryButton} href={compareHref(selected)}>Compare selected ({selected.length})</Link> : <span className="text-sm text-muted">Select at least two tools.</span>}<button className={button} onClick={() => setSelected([])}>Clear selection</button><Link className="text-sm text-evaluate underline" href="/explore">Research more tools</Link></div></section>
+    {ids.length >= 2 && ids.length <= 6 ? <ComparisonTable key={ids.join(",")} ids={ids} /> : <EmptyState>Select tools above, or discover researched alternatives from any tool page. No default winners or unsupported capability marks.</EmptyState>}
+  </div>;
+}
+function ComparisonTable({ ids }: { ids: string[] }) {
+  const { data, error, loading, reload } = useResource<ComparisonResult>(`/api/compare?${new URLSearchParams({ ids: ids.join(",") })}`);
+  return <div className="space-y-5"><ErrorNotice error={error} />{error ? <button className={button} onClick={reload}>Retry comparison</button> : null}{loading ? <p role="status" className="text-muted">Loading source-backed comparison…</p> : null}{data ? <>
+    <section className="overflow-x-auto rounded-lg border border-line bg-panel"><table className="w-full table-fixed text-left text-sm"><caption className="p-4 text-left text-xs text-muted">Evidence-backed criteria · Unknown means not established, not unsupported. Open a tool to refresh its primary sources.</caption><thead><tr className="border-b border-line"><th className="w-44 p-4 align-top text-muted">Criterion</th>{data.entries.map((entry) => <th key={entry.id} className="min-w-52 p-4 align-top"><Link className="text-lg text-evaluate" href={detailHref(entry.id)}>{entry.name}</Link><div className="mt-3 font-normal"><EntryTags entry={entry} /></div><p className="mt-3 text-xs font-normal text-muted">Revision {entry.revision} · {checkedDate(entry.checkedAt)}</p></th>)}</tr></thead><tbody>{data.criteria.map((criterion) => <tr key={criterion.key} className="border-b border-line last:border-b-0"><th scope="row" className="p-4 align-top font-medium">{criterion.label}</th>{data.entries.map((entry) => <td key={entry.id} className="break-words p-4 align-top"><Fact fact={criterion.values[entry.id] ?? { value: null, kind: "unknown", sourceIds: [] }} sources={entry.sources} entries={data.entries} /></td>)}</tr>)}</tbody></table></section>
+    <section className={panel}><h2 className="mb-4 font-semibold">Relationships, not rankings</h2>{data.relationships.length ? <Relationships relationships={data.relationships} entries={data.entries} /> : <p className="text-sm text-muted">No relationships established for this selection.</p>}</section>
+    {data.caveats.length ? <section className={panel}><h2 className="mb-3 font-semibold text-watch">Caveats & unresolved evidence</h2><ul className="list-disc space-y-2 pl-5 text-sm text-muted">{data.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}</ul></section> : null}
+  </> : null}</div>;
+}

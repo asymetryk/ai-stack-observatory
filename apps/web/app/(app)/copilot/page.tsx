@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { withBasePath } from "@/lib/base-path";
+import { ExternalSource } from "@/components/observatory-ui";
 
 const STARTERS = [
   "Which subscriptions overlap?",
@@ -12,7 +13,7 @@ const STARTERS = [
   "What is my monthly spend?",
 ];
 
-type Message = { role: "user" | "assistant"; content: string; source?: "llm" | "overlay" };
+type Message = { role: "user" | "assistant"; content: string; source?: "llm" | "catalog" | "unavailable" };
 
 export default function CopilotPage() {
   const [q, setQ] = useState("");
@@ -22,7 +23,7 @@ export default function CopilotPage() {
     {
       role: "assistant",
       content:
-        "Ask about the overlay: coding harnesses vs agentic runtimes, spend, overlap, or a named tool. Answers come from your stack decisions, not a generic chatbot.",
+        "Ask about your persisted catalog, current and previously used tools, preferences, saved decisions or costs. General documented facts stay separate from personalized advice.",
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);
@@ -40,11 +41,12 @@ export default function CopilotPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: text }),
       });
-      const body = (await res.json()) as { answer?: string; source?: "llm" | "overlay"; error?: string };
+      const body = (await res.json()) as { answer?: string; source?: "llm" | "catalog" | "unavailable"; error?: string };
       if (!res.ok || !body.answer) {
         throw new Error(body.error ?? `Copilot HTTP ${res.status}`);
       }
       setMessages((m) => [...m, { role: "assistant", content: body.answer!, source: body.source }]);
+      if (body.source === "unavailable") setError(body.error ?? "Generated intelligence is unavailable. Any displayed catalog facts are not a fallback recommendation.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Copilot request failed";
       setError(message);
@@ -63,7 +65,7 @@ export default function CopilotPage() {
     <AppShell current="/copilot">
       <h1 className="text-balance text-xl font-semibold">AI Copilot</h1>
       <p className="mt-1 max-w-3xl text-pretty text-sm text-muted">
-        Grounded in the operator overlay. OmniRoute answers when reachable; otherwise the overlay matcher still replies.
+        Grounded in the persistent catalog and your saved stack records. OmniRoute provides generated answers when available; unavailable intelligence is shown explicitly, never replaced with invented advice.
       </p>
       <div
         ref={listRef}
@@ -72,11 +74,11 @@ export default function CopilotPage() {
       >
         {messages.map((m, i) => (
           <div key={`${m.role}-${i}`}>
-            <p className={m.role === "assistant" ? "text-pretty text-sm" : "text-pretty text-sm text-evaluate"}>
-              {m.content}
+            <p className={`whitespace-pre-wrap break-words text-pretty text-sm leading-6 ${m.role === "user" ? "text-evaluate" : ""}`}>
+              {m.content.split(/(https?:\/\/[^\s<>"\])]+)/g).map((part, index) => /^https?:\/\//.test(part) ? <ExternalSource key={index} url={part}>{part}</ExternalSource> : part)}
             </p>
             {m.source ? (
-              <p className="mt-1 text-xs text-muted">{m.source === "llm" ? "OmniRoute" : "overlay matcher"}</p>
+              <p className={`mt-1 text-xs ${m.source === "unavailable" ? "text-watch" : "text-muted"}`}>{m.source === "llm" ? "OmniRoute · evidence-grounded generation" : m.source === "catalog" ? "Persisted catalog facts" : "Intelligence unavailable · no generated advice"}</p>
             ) : null}
           </div>
         ))}

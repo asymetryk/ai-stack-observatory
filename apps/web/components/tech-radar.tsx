@@ -1,15 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { detailHref } from "@/components/observatory-ui";
 import { AppShell, StatusPill } from "@/components/app-shell";
 
-const RINGS = ["USE", "EVALUATE", "WATCH", "IGNORE", "RETIRE"] as const;
+const RINGS = ["USE", "EVALUATE", "WATCH", "IGNORE", "REPLACE", "RETIRE"] as const;
 const COLORS: Record<(typeof RINGS)[number], string> = {
   USE: "#3dd68c",
   EVALUATE: "#4ea2ff",
   WATCH: "#f5a524",
   IGNORE: "#8b9bb0",
   RETIRE: "#f07178",
+  REPLACE: "#f07178",
 };
 
 const QUADRANTS = [
@@ -40,7 +43,7 @@ function polar(entry: RadarEntry, index: number, totalInQuad: number) {
   const quad = quadrantFor(entry.category);
   const quadIndex = QUADRANTS.indexOf(quad);
   const inner = 70;
-  const step = 70;
+  const step = 58;
   const radius = inner + ringIndex * step + (index % 3) * 10;
   const start = -Math.PI / 2 + quadIndex * (Math.PI / 2) + 0.12;
   const span = Math.PI / 2 - 0.24;
@@ -106,7 +109,7 @@ export function TechRadar({ entries }: { entries: RadarEntry[] }) {
           aria-label="Technology radar"
         >
           {RINGS.map((ring, i) => {
-            const r = 70 + i * 70 + 55;
+            const r = 70 + i * 58 + 45;
             return (
               <circle
                 key={ring}
@@ -143,6 +146,15 @@ export function TechRadar({ entries }: { entries: RadarEntry[] }) {
                 onMouseEnter={() => setHoveredId(e.id)}
                 onMouseLeave={() => setHoveredId((id) => (id === e.id ? null : id))}
                 onClick={() => setSelectedId(e.id)}
+                role="button"
+                tabIndex={0}
+                aria-label={`${e.name}: ${e.ring}. Select decision.`}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedId(e.id);
+                  }
+                }}
               >
                 <circle cx={e.x} cy={e.y} r="16" fill="transparent" />
                 <circle
@@ -181,10 +193,11 @@ export function TechRadar({ entries }: { entries: RadarEntry[] }) {
         </div>
       </div>
       <aside className="flex min-h-0 flex-col gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Radar ring">
+        <div className="flex flex-wrap gap-2" aria-label="Radar ring">
           <button
             type="button"
             onClick={() => setRingFilter("all")}
+            aria-pressed={ringFilter === "all"}
             className={`rounded-md border px-3 py-1.5 text-sm ${
               ringFilter === "all" ? "border-evaluate bg-panel-2 text-white" : "border-line text-muted"
             }`}
@@ -196,6 +209,7 @@ export function TechRadar({ entries }: { entries: RadarEntry[] }) {
               key={r}
               type="button"
               onClick={() => setRingFilter(r)}
+              aria-pressed={ringFilter === r}
               className={`rounded-md border px-3 py-1.5 text-sm ${
                 ringFilter === r ? "border-evaluate bg-panel-2 text-white" : "border-line text-muted"
               }`}
@@ -214,6 +228,7 @@ export function TechRadar({ entries }: { entries: RadarEntry[] }) {
               {selected.ring} · {selected.category}
             </p>
             <p className="mt-3 text-pretty text-sm text-muted">{selected.decision}</p>
+            <Link href={detailHref(selected.id)} className="mt-4 inline-block text-sm text-evaluate underline">Open tool evidence & saved decision</Link>
           </div>
         ) : null}
         <ul className="min-h-0 flex-1 space-y-1 overflow-auto rounded-lg border border-line bg-panel p-2 text-sm">
@@ -242,7 +257,7 @@ export function RadarPageClient({ entries }: { entries: RadarEntry[] }) {
     <AppShell current="/radar">
       <h1 className="text-balance text-xl font-semibold">Technology Radar</h1>
       <p className="mt-1 max-w-3xl text-pretty text-sm text-muted">
-        Stack decisions only. Inner ring is in use. Hover a blip for a snapshot; click a blip or a row for the full decision.
+        Persisted operator decisions, not general rankings. Saved recommendations set the ring; otherwise the recorded stack status is used. Hover a blip for a snapshot; select a blip or row for the decision and evidence link.
       </p>
       <TechRadar entries={entries} />
     </AppShell>

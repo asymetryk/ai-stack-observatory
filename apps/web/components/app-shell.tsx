@@ -6,10 +6,12 @@ import { withBasePath } from "@/lib/base-path";
 
 const NAV = [
   { href: "/overview", label: "Overview" },
+  { href: "/explore", label: "Explore" },
   { href: "/stack", label: "My Stack" },
   { href: "/radar", label: "Tech Radar" },
   { href: "/analyze", label: "Discover / Analyze" },
   { href: "/matrix", label: "Compare" },
+  { href: "/build", label: "Build a stack" },
   { href: "/watchlist", label: "Watchlist" },
   { href: "/subscriptions", label: "Cost Intelligence" },
   { href: "/copilot", label: "AI Copilot" },

@@ -1,6 +1,4 @@
-import { detectOverlapClusters } from "./overlap.js";
 import type {
-  AnalysisRecord,
   CategoryId,
   Relationship,
   StackItem,
@@ -1160,42 +1158,3 @@ export const RELATIONSHIPS: Relationship[] = [
   { sourceId: "agentvault", type: "competes_with", targetId: "mem0", confidence: 0.75, source: "analyst" },
 ];
 
-export const ANALYSES: AnalysisRecord[] = [
-  {
-    id: "an-flowise",
-    url: "https://github.com/FlowiseAI/Flowise",
-    technologyId: "flowise",
-    status: "complete",
-    recommendation: "IGNORE",
-    createdAt: "2026-08-15T16:00:00Z",
-  },
-  {
-    id: "an-openrouter",
-    url: "https://openrouter.ai",
-    technologyId: "openrouter",
-    status: "complete",
-    recommendation: "IGNORE",
-    createdAt: "2026-08-18T16:00:00Z",
-  },
-];
-
-export function techById(id: string): Technology | undefined {
-  return CATALOG.find((t) => t.id === id);
-}
-
-export function kpis() {
-  const active = STACK.filter((s) => s.status === "Active");
-  const experimental = STACK.filter(
-    (s) => s.status === "Testing" || s.status === "Evaluating",
-  );
-  const watch = STACK.filter((s) => s.status === "Watching");
-  const spend = SUBSCRIPTIONS.reduce((sum, s) => s.priceUsd + sum, 0);
-  const live = STACK.filter((s) => s.status === "Active" || s.status === "Testing");
-  return {
-    activeTechnologies: active.length,
-    monthlySpendUsd: spend,
-    experimental: experimental.length,
-    potentialDuplicates: detectOverlapClusters(CATALOG, live).length,
-    watchList: watch.length,
-  };
-}

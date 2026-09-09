@@ -31,11 +31,12 @@ repo_name: "ai-stack-observatory"
 ## Environments & UAT landing zone
 
 - **uat_host:** `K3s` (`asym-k1` `192.168.68.57` + `asym-k2` `192.168.68.70`)
-- **uat_runtime:** `K3s Deployments behind shared a-asymk3 / b-asymk3 Tailscale + Traefik`
-- **uat_url_or_path:** `https://a-asymk3.tail21f530.ts.net/observatory`
+- **uat_runtime:** `K3s Deployments; Tailscale identity aos in front of lane A`
+- **uat_url_or_path:** `https://aos.tail21f530.ts.net/observatory`
 - **uat_instances:** |
-    A | K3s Deployment observatory-a on asym-k1 | https://a-asymk3.tail21f530.ts.net/observatory
-    B | K3s Deployment observatory-b on asym-k2 | https://b-asymk3.tail21f530.ts.net/observatory
+    aos | Tailscale Serve hostname aos → observatory-a | https://aos.tail21f530.ts.net/observatory
+    A | K3s Deployment observatory-a on asym-k1 | https://aos.tail21f530.ts.net/observatory
+    B | K3s Deployment observatory-b on asym-k2 | http://192.168.68.70:31502/observatory
     LAN A | NodePort 31501 | http://192.168.68.57:31501/observatory
     LAN B | NodePort 31502 | http://192.168.68.70:31502/observatory
 - **uat_manifest_path:** `deployment/k3s/`
@@ -84,3 +85,12 @@ repo_name: "ai-stack-observatory"
 
 - 2026-08-24: North Stars are the four attached mockups; skip imagegen for Wave 0–3 screens.
 - 2026-08-26: Dedicated OpenProject project and Hive `#observatory` created; the 2026-08-24 “defer dedicated project” waiver is closed.
+
+# Machine-readable coordinates for the governed OMP launcher.
+# Same project values as the canonical operator configuration above.
+work_management:
+  project_id: 52
+  openproject_project: https://openproject.tail21f530.ts.net/projects/repo-ai-stack-observatory
+  bootstrap_wiki_page: https://openproject.tail21f530.ts.net/projects/repo-ai-stack-observatory/wiki/bootstrap
+collaboration:
+  buzz_channel: 8006d17e-0dc0-456e-b2dc-d3e459843423

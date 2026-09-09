@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wp747-workspace
+  namespace: observatory-wp747
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wp747-data
+  namespace: observatory-wp747
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wp747-build-8
+  namespace: observatory-wp747
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  template:
+    metadata:
+      labels:
+        app: wp747-build
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: build
+          image: docker.io/library/node@sha256:4d676821dff059fd00d277ee4261ef34ea712317fed0737c03941481b5760c96
+          workingDir: /workspace
+          command: [sh, -c]
+          args:
+            - set -e; mkdir -p /workspace/evidence; while [ ! -f /workspace/build-ready-8 ]; do sleep 2; done; cd /workspace; sha256sum -c source.sha256; rm -rf /workspace/source /workspace/runtime; mkdir -p /workspace/source; tar -xzf source.tar.gz -C source; exec sh /workspace/source/deployment/k3s/wp747-build.sh
+          env:
+            - { name: HOME, value: /workspace }
+            - { name: COREPACK_HOME, value: /workspace/.corepack }
+            - { name: NEXT_TELEMETRY_DISABLED, value: "1" }
+            - { name: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD, value: "1" }
+            - { name: BASE_PATH, value: /observatory }
+            - { name: OBSERVATORY_DB_PATH, value: /workspace/test-data/observatory.sqlite }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: 4Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: workspace, mountPath: /workspace }
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: wp747-workspace

@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { handleMcpGet, handleMcpPost } from "../lib/mcp-http";
+import * as repositories from "../../../packages/core/src/repository";
+
+const repository = repositories.createRepository(":memory:");
+vi.spyOn(repositories, "getRepository").mockReturnValue(repository);
+afterAll(() => { vi.restoreAllMocks(); repository.close(); });
 
 describe("MCP HTTP route", () => {
   it("returns discovery JSON for a browser GET", async () => {
@@ -36,7 +41,9 @@ describe("MCP HTTP route", () => {
     expect(text).toContain("ai-stack-observatory");
   });
 
-  it("keeps the demo REST wrapper for { tool, arguments }", async () => {
+  it("returns persisted watch decisions through the existing REST route", async () => {
+    const item = repository.getStack()[0];
+    repository.saveStackItem({ ...item, status: "Watching", usage: "considering", notes: "Wait for required query support" });
     const res = await handleMcpPost(
       new Request("http://observatory.test/mcp", {
         method: "POST",
@@ -48,8 +55,8 @@ describe("MCP HTTP route", () => {
       }),
     );
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok?: boolean; name?: string };
+    const body = (await res.json()) as { ok?: boolean; data: Array<{ technologyId: string; stackItem: { notes: string } }> };
     expect(body.ok).toBe(true);
-    expect(body.name).toBe("get_watchlist");
+    expect(body.data.find(saved => saved.technologyId === item.technologyId)?.stackItem.notes).toBe("Wait for required query support");
   });
 });

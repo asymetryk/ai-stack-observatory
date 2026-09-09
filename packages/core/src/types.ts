@@ -59,7 +59,14 @@ export type CategoryId =
   | "secrets"
   | "host"
   | "knowledge"
-  | "voice";
+  | "voice"
+  | "graph-database"
+  | "terminal-emulator"
+  | "terminal-multiplexer"
+  | "agent-workspace"
+  | "interface"
+  | "infrastructure-server"
+  | "other";
 
 export type CapabilityId =
   | "coding-agent"
@@ -138,69 +145,6 @@ export interface Subscription {
   seats?: number;
 }
 
-export interface ScoreWeights {
-  capabilityDelta: number;
-  projectHealth: number;
-  stackCompatibility: number;
-  costBenefit: number;
-  adoptionMaturity: number;
-  switchingCost: number;
-  redundancy: number;
-}
-
-export const DEFAULT_WEIGHTS: ScoreWeights = {
-  capabilityDelta: 0.3,
-  projectHealth: 0.2,
-  stackCompatibility: 0.2,
-  costBenefit: 0.1,
-  adoptionMaturity: 0.1,
-  switchingCost: 0.1,
-  redundancy: 0.2,
-};
-
-export type AnalysisSource = "fixture" | "catalog" | "llm" | "github";
-export type AnalysisRelationship =
-  | "substitute"
-  | "related"
-  | "unrelated"
-  | "already-have"
-  | "unknown";
-
-export interface RecommendationCard {
-  technologyId: string;
-  recommendation: Recommendation;
-  overlapPct: number;
-  closestStackTechnologyId: string | null;
-  relatedStackTechnologyId: string | null;
-  relationship: AnalysisRelationship;
-  uniqueCapabilities: string[];
-  advantages: string[];
-  disadvantages: string[];
-  switchingCost: "low" | "medium" | "high";
-  momentum: "low" | "medium" | "high";
-  why: string[];
-  reevaluateIf: string[];
-  confidence: number;
-  opportunityScore: number;
-  rationale: string;
-  summary: string;
-  jobToBeDone: string;
-  analysisSource: AnalysisSource;
-}
-
-export interface AnalysisRecord {
-  id: string;
-  url: string;
-  technologyId: string;
-  status: "complete" | "running" | "failed";
-  recommendation: Recommendation;
-  createdAt: string;
-}
-
-export interface CopilotMessage {
-  role: "user" | "assistant";
-  content: string;
-}
 
 export const MCP_TOOLS = [
   "search_technology",
@@ -211,6 +155,9 @@ export const MCP_TOOLS = [
   "get_recommendation",
   "get_subscription_cost",
   "get_watchlist",
+  "build_stack",
+  "set_stack_item",
+  "save_decision",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOLS)[number];
@@ -224,4 +171,7 @@ export const MCP_TOOL_SPECS: { name: McpToolName; description: string }[] = [
   { name: "get_recommendation", description: "Return the stored recommendation card for a technology id." },
   { name: "get_subscription_cost", description: "Return listed monthly subscription spend and line items." },
   { name: "get_watchlist", description: "Return stack items currently marked Watching." },
+  { name: "build_stack", description: "Plan a minimal coherent stack from a goal and constraints using the configured intelligence backend." },
+  { name: "set_stack_item", description: "Persist explicit current/previous usage, operator notes and personal preference for a catalog entry." },
+  { name: "save_decision", description: "Persist an operator recommendation, rationale and conditions to revisit." },
 ];

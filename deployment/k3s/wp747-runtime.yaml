@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wp747-web
+  namespace: observatory-wp747
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wp747-web
+  template:
+    metadata:
+      labels:
+        app: wp747-web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: docker.io/library/node@sha256:4d676821dff059fd00d277ee4261ef34ea712317fed0737c03941481b5760c96
+          workingDir: /workspace/runtime
+          command: [sh, -c]
+          args:
+            - set -e; sha256sum -c /workspace/evidence/runtime.sha256; export SOURCE_REVISION="$(cat /workspace/evidence/source-revision)"; export SOURCE_DIGEST="$(cut -d ' ' -f 1 /workspace/evidence/source.sha256)"; export ARTIFACT_DIGEST="$(cut -d ' ' -f 1 /workspace/evidence/runtime.sha256)"; exec node apps/web/server.js
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: NEXT_TELEMETRY_DISABLED, value: "1" }
+            - { name: HOSTNAME, value: "0.0.0.0" }
+            - { name: PORT, value: "3000" }
+            - { name: BASE_PATH, value: /observatory }
+            - { name: UAT_LANE, value: wp747-isolated }
+            - { name: OBSERVATORY_DB_PATH, value: /data/observatory.sqlite }
+            - { name: OMNIROUTE_BASE_URL, value: "http://192.168.68.51:20129/v1" }
+            - { name: OMNIROUTE_MODEL, value: "minimax/MiniMax-M3" }
+            - name: OMNIROUTE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: observatory-omniroute
+                  key: api-key
+          ports:
+            - { name: http, containerPort: 3000 }
+          readinessProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 5
+          startupProbe:
+            httpGet: { path: /observatory/api/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: workspace, mountPath: /workspace, readOnly: true }
+            - { name: data, mountPath: /data }
+            - { name: temp, mountPath: /tmp }
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: wp747-workspace
+        - name: data
+          persistentVolumeClaim:
+            claimName: wp747-data
+        - name: temp
+          emptyDir:
+            sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wp747-web
+  namespace: observatory-wp747
+spec:
+  type: NodePort
+  selector:
+    app: wp747-web
+  ports:
+    - { name: http, port: 3000, targetPort: http }
