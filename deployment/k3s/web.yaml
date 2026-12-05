@@ -1,5 +1,8 @@
 # Observatory K3s UAT A/B. Image built on asym-k1 — never on the operator Mac.
 # Shared ingress is a-asymk3 / b-asymk3 (see ingress.yaml). Do not add per-app Tailscale.
+#
+# OPERATOR-SPECIFIC REFERENCE — not a generic deploy target. See deployment/README.md.
+# To run your own copy, use DEPLOY.md instead (Docker Compose / image / Cloudflare).
 apiVersion: v1
 kind: Namespace
 metadata:

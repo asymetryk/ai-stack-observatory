@@ -21,11 +21,15 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) then **Open demo stack**. Try Analyze with `https://github.com/example/viking` — you should see **WATCH**, 74% overlap with Graft, 87% confidence.
 
-Contributor Postgres (not used on the operator Mac):
+## Deploy
+
+Run your own copy in one command — see [DEPLOY.md](DEPLOY.md) for all options:
 
 ```bash
-docker compose up -d
+docker compose up --build   # http://localhost:3000, demo mode, no config needed
 ```
+
+Postgres is optional (only `drizzle-kit` schema work needs it): `docker compose --profile db up`.
 
 ## CLI
 
@@ -37,20 +41,20 @@ pnpm observatory inspect https://github.com/example/viking
 
 Real Model Context Protocol server (Streamable HTTP + stdio), not a homemade REST wrapper.
 
-Remote (K3s A): `http://192.168.68.57:31501/observatory/mcp` with `Authorization: Bearer aso_demo`.
+Your instance exposes it at `<base-url>/mcp` (e.g. `http://localhost:3000/mcp` when self-hosting), authenticated with `Authorization: Bearer <OBSERVATORY_API_KEY>`:
 
 ```json
 {
   "mcpServers": {
     "ai-stack-observatory": {
-      "url": "http://192.168.68.57:31501/observatory/mcp",
+      "url": "http://localhost:3000/mcp",
       "headers": { "Authorization": "Bearer aso_demo" }
     }
   }
 }
 ```
 
-Local stdio from this repo: `pnpm observatory mcp`.
+Local stdio from this repo: `pnpm observatory mcp`. (The maintainer's own instance runs on K3s at `http://192.168.68.57:31501/observatory/mcp`.)
 
 Tools: `search_technology`, `get_stack`, `compare_tools`, `analyze_repository`, `find_alternatives`, `get_recommendation`, `get_subscription_cost`, `get_watchlist`.
 
