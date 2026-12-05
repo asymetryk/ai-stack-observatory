@@ -206,17 +206,22 @@ ${JSON.stringify(
 )}`;
 }
 
+export const DEFAULT_LLM_BASE_URL = "https://api.openai.com/v1";
+export const DEFAULT_LLM_MODEL = "gpt-4o-mini";
+
 export function omnirouteConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   const apiKey = process.env.OMNIROUTE_API_KEY ?? process.env.OPENAI_API_KEY ?? "";
   if (!apiKey) return null;
-  const baseUrl = (process.env.OMNIROUTE_BASE_URL ?? "http://192.168.68.51:20129/v1").replace(
-    /\/+$/,
-    "",
-  );
+  const configuredBase = process.env.OMNIROUTE_BASE_URL?.trim();
+  const baseUrl = (configuredBase && configuredBase.length > 0
+    ? configuredBase
+    : DEFAULT_LLM_BASE_URL
+  ).replace(/\/+$/, "");
+  const configuredModel = process.env.OMNIROUTE_MODEL?.trim();
   return {
     baseUrl,
     apiKey,
-    model: process.env.OMNIROUTE_MODEL ?? "minimax/MiniMax-M3",
+    model: configuredModel && configuredModel.length > 0 ? configuredModel : DEFAULT_LLM_MODEL,
   };
 }
 
