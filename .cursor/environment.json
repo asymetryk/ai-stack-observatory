@@ -1,0 +1,10 @@
+{
+  "name": "AI Stack Observatory",
+  "install": "corepack enable && corepack prepare pnpm@10.15.0 --activate && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile",
+  "terminals": [
+    {
+      "name": "web-dev",
+      "command": "pnpm dev"
+    }
+  ]
+}
